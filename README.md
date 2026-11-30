@@ -8,7 +8,7 @@ Primeiro cliente: **Moto Táxi Millênio**. A base já é multi-empresa para ate
 - **Next.js 15 + TypeScript + Tailwind CSS** (front e back no mesmo projeto)
 - **Supabase**: PostgreSQL, autenticação (senha + código por WhatsApp ou e-mail) e tempo real
 - **Google Maps Routes API**: distância real para calcular o valor previsto
-- Hospedagem sugerida: **Vercel** (app) + **Supabase** (banco)
+- Hospedagem: **Cloudflare Workers** (app, via [OpenNext](https://opennext.js.org/cloudflare)) + **Supabase** (banco)
 
 ## Perfis
 
@@ -45,6 +45,21 @@ src/
 6. Cadastre-se pelo site e torne-se administrador no SQL Editor:
    `update perfis set papel = 'admin' where email = 'seu@email.com';`
    Os motoristas são cadastrados pelo administrador na tela `/admin`.
+
+## Publicar na Cloudflare
+
+O app roda na Cloudflare Workers com o adaptador `@opennextjs/cloudflare` (configuração em `wrangler.jsonc` e `open-next.config.ts`).
+
+- `npm run preview`: gera o build da Cloudflare e roda localmente (variáveis em `.dev.vars`, no mesmo formato do `.env.local`).
+- `npm run deploy`: gera o build e publica pela linha de comando (precisa de `npx wrangler login`).
+
+Publicação automática pelo GitHub (Workers Builds), no painel da Cloudflare:
+
+1. **Workers & Pages > Create > Import a repository** e escolha `moto-taxi`.
+2. Comando de build: `npx opennextjs-cloudflare build`. Comando de deploy: `npx opennextjs-cloudflare deploy`.
+3. Em **Build variables**, cadastre `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` e `NEXT_PUBLIC_EMPRESA_SLUG` (entram no código do navegador durante o build).
+4. Depois do primeiro deploy, em **Settings > Variables and Secrets** do Worker, cadastre as mesmas três e também `SUPABASE_SERVICE_ROLE_KEY` e `GOOGLE_MAPS_API_KEY` como **Secret**.
+5. No Supabase, em **Authentication > URL Configuration**, use o endereço do Worker (ou o domínio próprio) em **Site URL** e **Redirect URLs**.
 
 ## Tarifa
 
