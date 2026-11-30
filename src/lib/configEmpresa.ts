@@ -1,0 +1,20 @@
+import "server-only";
+import { criarClienteServidor } from "@/lib/supabase/server";
+import type { ConfigEmpresa } from "@/lib/tipos";
+
+const CAMPOS = "telefone_suporte, horario_suporte, controle_saldo, desconto_percentual, desconto_fixo";
+const PADRAO: ConfigEmpresa = {
+  telefone_suporte: null,
+  horario_suporte: "das 9h às 17h",
+  controle_saldo: false,
+  desconto_percentual: 100,
+  desconto_fixo: 0,
+};
+
+/** Lê as configurações da empresa pelo id ou pelo slug (a tabela empresas é pública). */
+export async function buscarConfigEmpresa(filtro: { id: string } | { slug: string }): Promise<ConfigEmpresa> {
+  const supabase = await criarClienteServidor();
+  const [coluna, valor] = "id" in filtro ? ["id", filtro.id] : ["slug", filtro.slug];
+  const { data } = await supabase.from("empresas").select(CAMPOS).eq(coluna, valor).maybeSingle<ConfigEmpresa>();
+  return data ?? PADRAO;
+}

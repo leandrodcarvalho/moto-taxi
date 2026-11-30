@@ -6,6 +6,7 @@ import { Avaliacao } from "@/components/Avaliacao";
 import { MediaNota } from "@/components/Estrelas";
 import { Trajeto } from "@/components/Trajeto";
 import { StatusCorridaSelo } from "@/components/StatusCorrida";
+import { Protocolo } from "@/components/Protocolo";
 import { useTempoRealCorridas } from "@/hooks/useTempoReal";
 import { criarClienteNavegador } from "@/lib/supabase/client";
 import { formatarReais } from "@/lib/preco";
@@ -87,6 +88,7 @@ export function SolicitarCorrida({ clienteId }: { clienteId: string }) {
           <h1 className="titulo-marca text-2xl text-verde">Sua corrida</h1>
           <StatusCorridaSelo status={corrida.status} />
         </div>
+        <Protocolo numero={corrida.protocolo} />
         <Trajeto corrida={corrida} />
       </div>
 

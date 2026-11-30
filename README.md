@@ -15,16 +15,31 @@ Primeiro cliente: **Moto Táxi Millênio**. A base já é multi-empresa para ate
 | Perfil | Tela | O que faz |
 |---|---|---|
 | Cliente | `/solicitar` | Cadastra-se, pede corrida, acompanha em tempo real, avalia o motorista |
-| Administrador | `/admin` | Vê todas as corridas, direciona para motoristas, cadastra motoristas |
-| Motorista | `/motorista` | Recebe corridas, vê dados e nota do cliente, inicia e finaliza, avalia o cliente |
+| Administrador | `/admin` | Corridas (busca por protocolo), saldo dos motoristas, contas a receber e a pagar, recusas e configurações |
+| Motorista | `/motorista` | Recebe corridas, recusa ou atende, vê saldo e extrato, avalia o cliente |
 
 Status da corrida: `solicitada` → `atribuida` → `em_andamento` → `concluida` (ou `cancelada`).
+Se o motorista recusa uma corrida `atribuida`, ela volta para `solicitada` e a recusa fica registrada.
+
+## Recursos da versão Enterprise
+
+- **Protocolo por corrida** (ex.: `261130-00042`), gerado pelo banco e mostrado ao cliente, ao motorista e à central.
+- **Aviso de suporte por telefone das 9h às 17h** na tela inicial e nas telas do cliente e do motorista.
+  O número é cadastrado em **Administração > Configurações**.
+- **Recusas**: o motorista recusa a corrida (motivo opcional); a tabela `recusas` guarda data e hora e os dados da corrida.
+- **Saldo pré-pago**: a central registra recargas; a cada corrida concluída o desconto (percentual do valor + valor fixo,
+  configurável) sai do saldo. Sem saldo, o motorista não pode receber corridas.
+  O controle começa **desligado** e é ligado em Configurações.
+- **Extrato auditável** (`movimentacoes_saldo`): recargas, descontos e ajustes com data, hora e saldo antes/depois.
+  Não há edição nem exclusão; correções são novos ajustes.
+- **Contas a receber e a pagar** (`contas`): lançamentos manuais e recargas recebidas, com totais em aberto e resultado do mês.
 
 ## Estrutura
 
 ```
 supabase/
   migrations/0001_inicial.sql   tabelas, regras de acesso (RLS), funções e tempo real
+  migrations/0002_enterprise.sql  protocolo, recusas, saldo, extrato, contas e suporte
   seed.sql                      empresa Moto Táxi Millênio e tarifas iniciais
 src/
   app/                          páginas e rotas de API
@@ -35,7 +50,8 @@ src/
 
 ## Como rodar
 
-1. Crie um projeto no [Supabase](https://supabase.com) e rode `supabase/migrations/0001_inicial.sql` e depois `supabase/seed.sql` no SQL Editor.
+1. Crie um projeto no [Supabase](https://supabase.com) e rode no SQL Editor, nesta ordem: `supabase/migrations/0001_inicial.sql`, `supabase/seed.sql` e `supabase/migrations/0002_enterprise.sql`.
+   Em um banco que já existe, rode só as migrações novas, **antes** de publicar o código que depende delas.
 2. Em **Authentication > Providers**:
    - **Email**: ative "Confirm email" e, em **Email Templates > Confirm signup**, use `{{ .Token }}` para enviar o código de 6 dígitos.
    - **Phone**: ative com o provedor **Twilio** (ou Twilio Verify) e habilite o canal WhatsApp.

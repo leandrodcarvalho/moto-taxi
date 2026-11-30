@@ -2,9 +2,11 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { StatusCorridaSelo } from "@/components/StatusCorrida";
+import { Protocolo } from "@/components/Protocolo";
 import { Trajeto } from "@/components/Trajeto";
 import { useTempoRealCorridas } from "@/hooks/useTempoReal";
 import { criarClienteNavegador } from "@/lib/supabase/client";
+import { formatarReais } from "@/lib/preco";
 import type { Corrida, StatusCorrida } from "@/lib/tipos";
 
 type Pessoa = { nome_completo: string; telefone: string | null } | null;
@@ -16,6 +18,7 @@ type MotoristaLista = {
   cor: string;
   placa: string;
   ativo: boolean;
+  saldo: number;
   perfis: { nome_completo: string; telefone: string | null } | null;
 };
 
@@ -25,10 +28,12 @@ const ABAS: { rotulo: string; status: StatusCorrida[] }[] = [
   { rotulo: "Finalizadas", status: ["concluida", "cancelada"] },
 ];
 
-export function PainelAdmin({ empresaId }: { empresaId: string }) {
+export function PainelAdmin({ empresaId, controleSaldo }: { empresaId: string; controleSaldo: boolean }) {
   const supabase = criarClienteNavegador();
   const [aba, setAba] = useState(0);
+  const [busca, setBusca] = useState("");
   const [corridas, setCorridas] = useState<CorridaAdmin[]>([]);
+  const [recusasPorCorrida, setRecusasPorCorrida] = useState<Record<string, number>>({});
   const [motoristas, setMotoristas] = useState<MotoristaLista[]>([]);
   const [mostrarCadastro, setMostrarCadastro] = useState(false);
 
@@ -41,22 +46,35 @@ export function PainelAdmin({ empresaId }: { empresaId: string }) {
       .eq("empresa_id", empresaId)
       .order("solicitada_em", { ascending: false })
       .limit(100);
-    setCorridas((data ?? []) as CorridaAdmin[]);
+    const lista = (data ?? []) as CorridaAdmin[];
+    setCorridas(lista);
+
+    const ids = lista.map((c) => c.id);
+    const { data: recusas } = ids.length
+      ? await supabase.from("recusas").select("corrida_id").in("corrida_id", ids)
+      : { data: [] };
+    const contagem: Record<string, number> = {};
+    for (const r of recusas ?? []) contagem[r.corrida_id] = (contagem[r.corrida_id] ?? 0) + 1;
+    setRecusasPorCorrida(contagem);
   }, [supabase, empresaId]);
 
   const carregarMotoristas = useCallback(async () => {
     const { data } = await supabase
       .from("motoristas")
-      .select("perfil_id, marca, modelo, cor, placa, ativo, perfis(nome_completo, telefone)")
+      .select("perfil_id, marca, modelo, cor, placa, ativo, saldo, perfis(nome_completo, telefone)")
       .eq("empresa_id", empresaId);
     setMotoristas((data ?? []) as unknown as MotoristaLista[]);
   }, [supabase, empresaId]);
 
   useEffect(() => { carregar(); carregarMotoristas(); }, [carregar, carregarMotoristas]);
-  useTempoRealCorridas(`admin-${empresaId}`, `empresa_id=eq.${empresaId}`, carregar);
+  useTempoRealCorridas(`admin-${empresaId}`, `empresa_id=eq.${empresaId}`, () => { carregar(); carregarMotoristas(); });
 
-  const visiveis = corridas.filter((c) => ABAS[aba].status.includes(c.status));
+  const termo = busca.replace(/\D/g, "");
+  const visiveis = termo
+    ? corridas.filter((c) => c.protocolo.replace(/\D/g, "").includes(termo))
+    : corridas.filter((c) => ABAS[aba].status.includes(c.status));
   const ativos = motoristas.filter((m) => m.ativo);
+  const semSaldo = (m: MotoristaLista) => controleSaldo && Number(m.saldo) <= 0;
 
   return (
     <div className="grid gap-6 lg:grid-cols-[1fr_20rem]">
@@ -72,6 +90,14 @@ export function PainelAdmin({ empresaId }: { empresaId: string }) {
           })}
         </div>
 
+        <input
+          className="campo"
+          inputMode="numeric"
+          placeholder="Buscar pelo número de protocolo"
+          value={busca}
+          onChange={(e) => setBusca(e.target.value)}
+        />
+
         {visiveis.length === 0 && <p className="cartao text-center text-gray-600">Nenhuma corrida aqui.</p>}
 
         {visiveis.map((c) => (
@@ -81,6 +107,14 @@ export function PainelAdmin({ empresaId }: { empresaId: string }) {
                 {new Date(c.solicitada_em).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" })}
               </span>
               <StatusCorridaSelo status={c.status} />
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <Protocolo numero={c.protocolo} />
+              {recusasPorCorrida[c.id] > 0 && (
+                <span className="rounded-full bg-red-100 px-2 py-0.5 text-xs font-bold text-red-800">
+                  Recusada {recusasPorCorrida[c.id]}x
+                </span>
+              )}
             </div>
             <Trajeto corrida={c} />
             <div className="grid gap-2 text-sm sm:grid-cols-2">
@@ -107,8 +141,9 @@ export function PainelAdmin({ empresaId }: { empresaId: string }) {
                 >
                   <option value="">Direcionar para motorista...</option>
                   {ativos.map((m) => (
-                    <option key={m.perfil_id} value={m.perfil_id}>
+                    <option key={m.perfil_id} value={m.perfil_id} disabled={semSaldo(m)}>
                       {m.perfis?.nome_completo} · {m.modelo} {m.placa}
+                      {controleSaldo && ` · ${semSaldo(m) ? "SEM SALDO" : formatarReais(Number(m.saldo))}`}
                     </option>
                   ))}
                 </select>
@@ -140,6 +175,11 @@ export function PainelAdmin({ empresaId }: { empresaId: string }) {
               <li key={m.perfil_id} className="py-2">
                 <p className="font-bold">{m.perfis?.nome_completo}</p>
                 <p className="text-gray-600">{m.marca} {m.modelo} · {m.cor} · {m.placa}</p>
+                {controleSaldo && (
+                  <p className={`font-semibold ${semSaldo(m) ? "text-red-700" : "text-verde"}`}>
+                    Saldo {formatarReais(Number(m.saldo))}{semSaldo(m) && " · bloqueado"}
+                  </p>
+                )}
               </li>
             ))}
             {motoristas.length === 0 && <li className="py-2 text-gray-600">Nenhum motorista cadastrado.</li>}

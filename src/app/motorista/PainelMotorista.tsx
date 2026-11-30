@@ -4,17 +4,22 @@ import { useCallback, useEffect, useState } from "react";
 import { Avaliacao } from "@/components/Avaliacao";
 import { MediaNota } from "@/components/Estrelas";
 import { StatusCorridaSelo } from "@/components/StatusCorrida";
+import { Protocolo } from "@/components/Protocolo";
 import { Trajeto } from "@/components/Trajeto";
 import { useTempoRealCorridas } from "@/hooks/useTempoReal";
 import { criarClienteNavegador } from "@/lib/supabase/client";
 import type { Corrida } from "@/lib/tipos";
+import { RecusarCorrida } from "./RecusarCorrida";
+import { SaldoMotorista } from "./SaldoMotorista";
+import { MinhasRecusas } from "./MinhasRecusas";
 
 type Cliente = { nome_completo: string; telefone: string | null; rua: string | null; numero: string | null; bairro: string | null };
 type CorridaMotorista = Corrida & { cliente: Cliente | null; mediaCliente: number | null; avaliada: boolean };
 
-export function PainelMotorista({ motoristaId }: { motoristaId: string }) {
+export function PainelMotorista({ motoristaId, controleSaldo }: { motoristaId: string; controleSaldo: boolean }) {
   const supabase = criarClienteNavegador();
   const [corridas, setCorridas] = useState<CorridaMotorista[]>([]);
+  const [versao, setVersao] = useState(0);
 
   const carregar = useCallback(async () => {
     const { data } = await supabase
@@ -39,6 +44,7 @@ export function PainelMotorista({ motoristaId }: { motoristaId: string }) {
         }),
     );
     setCorridas(comMedia);
+    setVersao((v) => v + 1);
   }, [supabase, motoristaId]);
 
   useEffect(() => { carregar(); }, [carregar]);
@@ -52,6 +58,7 @@ export function PainelMotorista({ motoristaId }: { motoristaId: string }) {
 
   return (
     <div className="space-y-4">
+      {controleSaldo && <SaldoMotorista motoristaId={motoristaId} versao={versao} />}
       <h1 className="titulo-marca text-3xl text-verde">Minhas corridas</h1>
       {corridas.length === 0 && (
         <p className="cartao text-center text-gray-600">Nenhuma corrida no momento. Aguarde o administrador.</p>
@@ -63,6 +70,7 @@ export function PainelMotorista({ motoristaId }: { motoristaId: string }) {
             <p className="text-lg font-bold">{c.cliente?.nome_completo}</p>
             <StatusCorridaSelo status={c.status} />
           </div>
+          <Protocolo numero={c.protocolo} />
           <MediaNota media={c.mediaCliente} />
           {c.cliente?.telefone && (
             <a href={`https://wa.me/${c.cliente.telefone.replace(/\D/g, "")}`} className="block text-sm font-bold text-verde underline">
@@ -72,9 +80,12 @@ export function PainelMotorista({ motoristaId }: { motoristaId: string }) {
           <Trajeto corrida={c} />
 
           {c.status === "atribuida" && (
-            <button className="botao-destaque w-full" onClick={() => acao("iniciar_corrida", c.id)}>
-              Iniciar atendimento
-            </button>
+            <>
+              <button className="botao-destaque w-full" onClick={() => acao("iniciar_corrida", c.id)}>
+                Iniciar atendimento
+              </button>
+              <RecusarCorrida corridaId={c.id} aoRecusar={carregar} />
+            </>
           )}
           {c.status === "em_andamento" && (
             <button className="botao w-full" onClick={() => acao("finalizar_corrida", c.id)}>
@@ -86,6 +97,8 @@ export function PainelMotorista({ motoristaId }: { motoristaId: string }) {
           )}
         </article>
       ))}
+
+      <MinhasRecusas motoristaId={motoristaId} versao={versao} />
     </div>
   );
 }
