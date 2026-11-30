@@ -7,8 +7,8 @@ export async function POST(request: Request) {
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return NextResponse.json({ erro: "Não autenticado" }, { status: 401 });
 
-  const { origem, destino } = await request.json();
-  if (!origem?.trim() || !destino?.trim()) {
+  const pedido = await request.json();
+  if (!pedido.origem?.trim() || !pedido.destino?.trim()) {
     return NextResponse.json({ erro: "Informe origem e destino" }, { status: 400 });
   }
 
@@ -16,7 +16,7 @@ export async function POST(request: Request) {
   if (!perfil) return NextResponse.json({ erro: "Perfil não encontrado" }, { status: 403 });
 
   try {
-    return NextResponse.json(await estimarCorrida(supabase, perfil.empresa_id, origem, destino));
+    return NextResponse.json(await estimarCorrida(supabase, perfil.empresa_id, pedido));
   } catch (e) {
     return NextResponse.json({ erro: (e as Error).message }, { status: 422 });
   }

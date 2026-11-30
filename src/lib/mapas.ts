@@ -1,12 +1,17 @@
 import "server-only";
+import type { Ponto } from "@/lib/tipos";
 
 export type Rota = { distanciaKm: number; duracaoMin: number };
+export type Local = string | Ponto;
+
+const waypoint = (l: Local) =>
+  typeof l === "string" ? { address: l } : { location: { latLng: { latitude: l.lat, longitude: l.lng } } };
 
 /**
  * Distância real pelas ruas usando a Google Routes API.
- * Os endereços são completados com cidade/UF para evitar ambiguidade.
+ * Aceita endereço (completado com cidade/UF) ou coordenadas marcadas no mapa.
  */
-export async function calcularRota(origem: string, destino: string): Promise<Rota> {
+export async function calcularRota(origem: Local, destino: Local): Promise<Rota> {
   const chave = process.env.GOOGLE_MAPS_API_KEY;
   if (!chave) throw new Error("GOOGLE_MAPS_API_KEY não configurada");
 
@@ -18,8 +23,8 @@ export async function calcularRota(origem: string, destino: string): Promise<Rot
       "X-Goog-FieldMask": "routes.distanceMeters,routes.duration",
     },
     body: JSON.stringify({
-      origin: { address: origem },
-      destination: { address: destino },
+      origin: waypoint(origem),
+      destination: waypoint(destino),
       travelMode: "TWO_WHEELER",
       languageCode: "pt-BR",
       regionCode: "BR",

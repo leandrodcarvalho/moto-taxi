@@ -7,12 +7,22 @@ import { MediaNota } from "@/components/Estrelas";
 import { Trajeto } from "@/components/Trajeto";
 import { StatusCorridaSelo } from "@/components/StatusCorrida";
 import { Protocolo } from "@/components/Protocolo";
+import { MapaSelecao } from "@/components/MapaSelecao";
+import { MapaCorrida } from "@/components/MapaCorrida";
 import { useTempoRealCorridas } from "@/hooks/useTempoReal";
 import { criarClienteNavegador } from "@/lib/supabase/client";
 import { formatarReais } from "@/lib/preco";
-import type { Corrida } from "@/lib/tipos";
+import type { Corrida, Ponto } from "@/lib/tipos";
 
-type Estimativa = { origem: string; destino: string; distanciaKm: number; duracaoMin: number; valor: number };
+type Estimativa = {
+  origem: string;
+  destino: string;
+  distanciaKm: number;
+  duracaoMin: number;
+  valor: number;
+  multiplicador: number;
+  motivoDinamica: string | null;
+};
 
 type DadosMotorista = {
   nome: string;
@@ -78,6 +88,14 @@ export function SolicitarCorrida({ clienteId }: { clienteId: string }) {
   useEffect(() => { carregar(); }, [carregar]);
   useTempoRealCorridas(`cliente-${clienteId}`, `cliente_id=eq.${clienteId}`, carregar);
 
+  // Enquanto aguarda, faz a distribuição automática andar (ofertas vencidas passam adiante).
+  const aguardando = corrida?.status === "solicitada";
+  useEffect(() => {
+    if (!aguardando) return;
+    const t = setInterval(() => { supabase.rpc("processar_ofertas"); }, 10000);
+    return () => clearInterval(t);
+  }, [aguardando, supabase]);
+
   if (carregando) return <p className="text-center">Carregando...</p>;
   if (!corrida) return <NovaCorrida aoCriar={carregar} />;
 
@@ -89,7 +107,11 @@ export function SolicitarCorrida({ clienteId }: { clienteId: string }) {
           <StatusCorridaSelo status={corrida.status} />
         </div>
         <Protocolo numero={corrida.protocolo} />
+        {corrida.status === "solicitada" && (
+          <p className="animate-pulse text-sm font-semibold text-verde">Procurando um motorista para você...</p>
+        )}
         <Trajeto corrida={corrida} />
+        <MapaCorrida corrida={corrida} motoristaId={corrida.status === "concluida" ? null : corrida.motorista_id} />
       </div>
 
       {motorista && (
@@ -119,6 +141,8 @@ export function SolicitarCorrida({ clienteId }: { clienteId: string }) {
 function NovaCorrida({ aoCriar }: { aoCriar: () => void }) {
   const [origem, setOrigem] = useState("");
   const [destino, setDestino] = useState("");
+  const [origemPonto, setOrigemPonto] = useState<Ponto | null>(null);
+  const [destinoPonto, setDestinoPonto] = useState<Ponto | null>(null);
   const [estimativa, setEstimativa] = useState<Estimativa | null>(null);
   const [erro, setErro] = useState<string | null>(null);
   const [ocupado, setOcupado] = useState(false);
@@ -129,7 +153,7 @@ function NovaCorrida({ aoCriar }: { aoCriar: () => void }) {
     const r = await fetch(url, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ origem, destino }),
+      body: JSON.stringify({ origem, destino, origemPonto, destinoPonto }),
     });
     const corpo = await r.json();
     setOcupado(false);
@@ -151,15 +175,25 @@ function NovaCorrida({ aoCriar }: { aoCriar: () => void }) {
         className="cartao space-y-4"
         onSubmit={async (e) => { e.preventDefault(); setEstimativa(await chamar("/api/estimativa")); }}
       >
+        <MapaSelecao
+          origem={origemPonto}
+          destino={destinoPonto}
+          aoMarcar={(alvo, ponto, endereco) => {
+            setEstimativa(null);
+            const texto = endereco ?? `Ponto no mapa (${ponto.lat.toFixed(5)}, ${ponto.lng.toFixed(5)})`;
+            if (alvo === "origem") { setOrigemPonto(ponto); setOrigem(texto); }
+            else { setDestinoPonto(ponto); setDestino(texto); }
+          }}
+        />
         <div>
           <label className="rotulo" htmlFor="origem">De onde você sai?</label>
           <input id="origem" className="campo" required placeholder="Rua e número" value={origem}
-            onChange={(e) => { setOrigem(e.target.value); setEstimativa(null); }} />
+            onChange={(e) => { setOrigem(e.target.value); setOrigemPonto(null); setEstimativa(null); }} />
         </div>
         <div>
           <label className="rotulo" htmlFor="destino">Para onde vai?</label>
           <input id="destino" className="campo" required placeholder="Rua e número" value={destino}
-            onChange={(e) => { setDestino(e.target.value); setEstimativa(null); }} />
+            onChange={(e) => { setDestino(e.target.value); setDestinoPonto(null); setEstimativa(null); }} />
         </div>
 
         {!estimativa && (
@@ -174,6 +208,11 @@ function NovaCorrida({ aoCriar }: { aoCriar: () => void }) {
               {estimativa.distanciaKm.toFixed(1)} km · cerca de {estimativa.duracaoMin} min
             </p>
             <p className="titulo-marca text-5xl text-verde">{formatarReais(estimativa.valor)}</p>
+            {estimativa.multiplicador > 1 && (
+              <p className="inline-block rounded-full bg-amarelo px-3 py-1 text-xs font-bold text-preto">
+                Tarifa dinâmica{estimativa.motivoDinamica ? ` · ${estimativa.motivoDinamica}` : ""}
+              </p>
+            )}
             <p className="text-xs text-gray-600">Valor previsto. Pagamento direto ao motorista.</p>
             <button
               type="button"

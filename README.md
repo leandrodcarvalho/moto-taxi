@@ -15,11 +15,31 @@ Primeiro cliente: **Moto Táxi Millênio**. A base já é multi-empresa para ate
 | Perfil | Tela | O que faz |
 |---|---|---|
 | Cliente | `/solicitar` | Cadastra-se, pede corrida, acompanha em tempo real, avalia o motorista |
-| Administrador | `/admin` | Corridas (busca por protocolo), saldo dos motoristas, contas a receber e a pagar, recusas e configurações |
-| Motorista | `/motorista` | Recebe corridas, recusa ou atende, vê saldo e extrato, avalia o cliente |
+| Administrador | `/admin` | Corridas (busca por protocolo), motoristas (ficha completa), saldo, contas, relatórios, recusas, tarifa dinâmica, distribuição, contrato e configurações |
+| Motorista | `/motorista` | Aceita o contrato, fica disponível, recebe chamadas com aviso, navega até o cliente, vê saldo e extrato, avalia o cliente |
 
 Status da corrida: `solicitada` → `atribuida` → `em_andamento` → `concluida` (ou `cancelada`).
 Se o motorista recusa uma corrida `atribuida`, ela volta para `solicitada` e a recusa fica registrada.
+
+## Recursos da versão APP
+
+- **App instalável (PWA)** em Android e iPhone: manifesto, ícones, service worker, tela offline e botão "Instalar o app".
+  Para publicar nas lojas, o mesmo app pode ser empacotado (Android: TWA via PWABuilder/Bubblewrap; iOS: PWABuilder ou Capacitor),
+  com as contas de desenvolvedor da Millênio (Google US$ 25 uma vez, Apple US$ 99 por ano).
+- **Tarifa dinâmica**: ajuste manual (ex.: chuva) e regras por dia/horário (ex.: pico), em **Tarifa e chamadas**.
+  Vale o maior multiplicador em vigor; o valor e o motivo ficam gravados na corrida.
+- **Distribuição automática**: a chamada é oferecida ao motorista disponível mais perto (ou há mais tempo sem corrida),
+  com aviso sonoro, vibração e notificação. Se ele recusar ou não responder no tempo configurado, passa ao próximo;
+  quem não responde fica indisponível. Sem ninguém, a chamada fica na aba Aguardando para a central.
+  As ofertas vencidas andam enquanto houver uma tela aberta (cliente aguardando, motorista ou central).
+  Para não depender disso, ative a extensão `pg_cron` no Supabase e agende `select processar_ofertas();` a cada minuto.
+- **Mapas** (Google Maps JavaScript API): o cliente marca origem e destino no mapa e acompanha o motorista até o fim;
+  o motorista compartilha a localização enquanto está disponível ou atendendo e tem atalho para navegar.
+- **Cadastro completo do motorista**: dados pessoais, endereço, CNH, moto (ano, RENAVAM) e documentos (foto, CNH, CRLV,
+  comprovante de residência) no bucket privado `documentos` do Supabase Storage, vistos pela central com links temporários.
+- **Contrato com aceite eletrônico**: a central publica o texto (cada alteração vira nova versão); o motorista só recebe
+  corridas depois de aceitar a versão atual. O aceite guarda data, hora, IP, aparelho e uma cópia do texto.
+- **Relatórios**: diário, semanal e mensal, e por motorista (corridas, valores, km, recusas e nota), com exportação em CSV.
 
 ## Recursos da versão Enterprise
 
@@ -40,6 +60,7 @@ Se o motorista recusa uma corrida `atribuida`, ela volta para `solicitada` e a r
 supabase/
   migrations/0001_inicial.sql   tabelas, regras de acesso (RLS), funções e tempo real
   migrations/0002_enterprise.sql  protocolo, recusas, saldo, extrato, contas e suporte
+  migrations/0003_app.sql       tarifa dinâmica, mapas, distribuição, ficha do motorista, contrato e relatórios
   seed.sql                      empresa Moto Táxi Millênio e tarifas iniciais
 src/
   app/                          páginas e rotas de API
@@ -50,12 +71,13 @@ src/
 
 ## Como rodar
 
-1. Crie um projeto no [Supabase](https://supabase.com) e rode no SQL Editor, nesta ordem: `supabase/migrations/0001_inicial.sql`, `supabase/seed.sql` e `supabase/migrations/0002_enterprise.sql`.
+1. Crie um projeto no [Supabase](https://supabase.com) e rode no SQL Editor, nesta ordem: `supabase/migrations/0001_inicial.sql`, `supabase/seed.sql`, `supabase/migrations/0002_enterprise.sql` e `supabase/migrations/0003_app.sql`.
    Em um banco que já existe, rode só as migrações novas, **antes** de publicar o código que depende delas.
 2. Em **Authentication > Providers**:
    - **Email**: ative "Confirm email" e, em **Email Templates > Confirm signup**, use `{{ .Token }}` para enviar o código de 6 dígitos.
    - **Phone**: ative com o provedor **Twilio** (ou Twilio Verify) e habilite o canal WhatsApp.
-3. Crie uma chave no Google Cloud com a **Routes API** ativada.
+3. No Google Cloud, ative **Routes API**, **Maps JavaScript API** e **Geocoding API**. Crie duas chaves: uma do servidor
+   (Routes) e uma do navegador (Maps JavaScript + Geocoding), restrita ao domínio do app.
 4. Copie `.env.example` para `.env.local` e preencha.
 5. `npm install` e `npm run dev`.
 6. Cadastre-se pelo site e torne-se administrador no SQL Editor:
@@ -73,7 +95,7 @@ Publicação automática pelo GitHub (Workers Builds), no painel da Cloudflare:
 
 1. **Workers & Pages > Create > Import a repository** e escolha `moto-taxi`.
 2. Comando de build: `npx opennextjs-cloudflare build`. Comando de deploy: `npx opennextjs-cloudflare deploy`.
-3. Em **Build variables**, cadastre `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` e `NEXT_PUBLIC_EMPRESA_SLUG` (entram no código do navegador durante o build).
+3. Em **Build variables**, cadastre `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `NEXT_PUBLIC_EMPRESA_SLUG` e `NEXT_PUBLIC_GOOGLE_MAPS_BROWSER_KEY` (entram no código do navegador durante o build).
 4. Depois do primeiro deploy, em **Settings > Variables and Secrets** do Worker, cadastre as mesmas três e também `SUPABASE_SERVICE_ROLE_KEY` e `GOOGLE_MAPS_API_KEY` como **Secret**.
 5. No Supabase, em **Authentication > URL Configuration**, use o endereço do Worker (ou o domínio próprio) em **Site URL** e **Redirect URLs**.
 

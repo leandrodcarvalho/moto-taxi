@@ -42,7 +42,17 @@ export type Corrida = {
   atribuida_em: string | null;
   iniciada_em: string | null;
   concluida_em: string | null;
+  tarifa_multiplicador: number;
+  tarifa_motivo: string | null;
+  origem_lat: number | null;
+  origem_lng: number | null;
+  destino_lat: number | null;
+  destino_lng: number | null;
+  ofertada_para: string | null;
+  oferta_expira_em: string | null;
 };
+
+export type Ponto = { lat: number; lng: number };
 
 export const ROTULO_STATUS: Record<StatusCorrida, string> = {
   solicitada: "Aguardando motorista",
@@ -59,6 +69,26 @@ export type ConfigEmpresa = {
   controle_saldo: boolean;
   desconto_percentual: number;
   desconto_fixo: number;
+  dinamica_multiplicador: number;
+  dinamica_motivo: string | null;
+  distribuicao_automatica: boolean;
+  oferta_segundos: number;
+  contrato_motorista: string | null;
+  contrato_versao: number;
+};
+
+export const CAMPOS_CONFIG =
+  "telefone_suporte, horario_suporte, controle_saldo, desconto_percentual, desconto_fixo, " +
+  "dinamica_multiplicador, dinamica_motivo, distribuicao_automatica, oferta_segundos, contrato_motorista, contrato_versao";
+
+export type RegraTarifa = {
+  id: string;
+  descricao: string;
+  dias: number[];
+  hora_inicio: string;
+  hora_fim: string;
+  multiplicador: number;
+  ativo: boolean;
 };
 
 export type TipoMovimentacao = "recarga" | "corrida" | "ajuste";
@@ -106,4 +136,5 @@ export type Recusa = {
   valor_estimado: number;
   solicitada_em: string;
   atribuida_em: string | null;
+  tipo: "recusa" | "sem_resposta";
 };
