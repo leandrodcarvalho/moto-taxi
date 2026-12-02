@@ -8,6 +8,7 @@ import { useTempoRealCorridas } from "@/hooks/useTempoReal";
 import { criarClienteNavegador } from "@/lib/supabase/client";
 import { formatarReais } from "@/lib/preco";
 import type { Corrida, StatusCorrida } from "@/lib/tipos";
+import { mascararTelefone } from "@/lib/mascaras";
 
 type Pessoa = { nome_completo: string; telefone: string | null } | null;
 type CorridaAdmin = Corrida & { cliente: Pessoa; motorista: Pessoa };
@@ -143,9 +144,9 @@ export function PainelAdmin({
               </p>
             )}
             <div className="grid gap-2 text-sm sm:grid-cols-2">
-              <p><strong>Cliente:</strong> {c.cliente?.nome_completo} {c.cliente?.telefone && `· ${c.cliente.telefone}`}</p>
+              <p><strong>Cliente:</strong> {c.cliente?.nome_completo} {c.cliente?.telefone && `· ${mascararTelefone(c.cliente.telefone)}`}</p>
               {c.motorista && (
-                <p><strong>Motorista:</strong> {c.motorista.nome_completo} {c.motorista.telefone && `· ${c.motorista.telefone}`}</p>
+                <p><strong>Motorista:</strong> {c.motorista.nome_completo} {c.motorista.telefone && `· ${mascararTelefone(c.motorista.telefone)}`}</p>
               )}
             </div>
 

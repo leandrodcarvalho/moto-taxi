@@ -4,6 +4,7 @@ import { useState } from "react";
 import { criarClienteNavegador } from "@/lib/supabase/client";
 import type { ConfigEmpresa } from "@/lib/tipos";
 import { TituloComAjuda } from "@/components/TituloComAjuda";
+import { aoDigitarComMascara, mascararTelefone } from "@/lib/mascaras";
 
 /** Telefone do suporte e regras do saldo pré-pago. */
 export function Configuracoes({ config, aoSalvar }: { config: ConfigEmpresa; aoSalvar: () => void }) {
@@ -40,7 +41,9 @@ export function Configuracoes({ config, aoSalvar }: { config: ConfigEmpresa; aoS
         <legend className="titulo-marca text-2xl text-verde">Suporte</legend>
         <label className="rotulo" htmlFor="telefone_suporte">Telefone do suporte</label>
         <input id="telefone_suporte" name="telefone_suporte" className="campo" type="tel"
-          placeholder="(14) 3732-0000" defaultValue={config.telefone_suporte ?? ""} />
+          placeholder="(14) 3732-0000" inputMode="tel" maxLength={15}
+          defaultValue={config.telefone_suporte ? mascararTelefone(config.telefone_suporte) : ""}
+          onChange={aoDigitarComMascara(mascararTelefone)} />
         <p className="text-xs text-gray-600">
           Aparece na tela inicial e nas telas do cliente e do motorista, com o aviso de atendimento {config.horario_suporte}.
         </p>

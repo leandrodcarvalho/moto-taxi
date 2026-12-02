@@ -17,6 +17,7 @@ import { useCompartilharPosicao } from "./useCompartilharPosicao";
 import { RecusarCorrida } from "./RecusarCorrida";
 import { SaldoMotorista } from "./SaldoMotorista";
 import { MinhasRecusas } from "./MinhasRecusas";
+import { mascararTelefone } from "@/lib/mascaras";
 
 type Cliente = { nome_completo: string; telefone: string | null; rua: string | null; numero: string | null; bairro: string | null };
 type CorridaMotorista = Corrida & { cliente: Cliente | null; mediaCliente: number | null; avaliada: boolean };
@@ -100,7 +101,7 @@ export function PainelMotorista({
           <MediaNota media={c.mediaCliente} />
           {c.cliente?.telefone && (
             <a href={`https://wa.me/${c.cliente.telefone.replace(/\D/g, "")}`} className="block text-sm font-bold text-verde underline">
-              {c.cliente.telefone} (WhatsApp)
+              {mascararTelefone(c.cliente.telefone)} (WhatsApp)
             </a>
           )}
           <Trajeto corrida={c} />

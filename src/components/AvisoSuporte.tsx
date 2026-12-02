@@ -1,3 +1,5 @@
+import { mascararTelefone } from "@/lib/mascaras";
+
 /** Aviso do atendimento por telefone: o horário numa linha e o número na outra. */
 export function AvisoSuporte({
   telefone,
@@ -18,7 +20,7 @@ export function AvisoSuporte({
       {telefone && (
         <p className="mt-0.5">
           <a href={`tel:${digitos}`} className={`text-base font-bold underline ${claro ? "text-limao" : "text-verde"}`}>
-            {telefone}
+            {mascararTelefone(telefone)}
           </a>
         </p>
       )}

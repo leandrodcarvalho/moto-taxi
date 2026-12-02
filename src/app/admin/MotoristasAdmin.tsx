@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { data as formatarData } from "@/lib/datas";
 import { criarClienteNavegador } from "@/lib/supabase/client";
+import { aoDigitarComMascara, mascararCPF, mascararTelefone } from "@/lib/mascaras";
 
 type Ficha = {
   perfil_id: string;
@@ -75,7 +76,7 @@ export function MotoristasAdmin({ empresaId, novoInicial = false }: { empresaId:
               <div>
                 <p className="text-lg font-bold">{m.perfis?.nome_completo}</p>
                 <p className="text-sm text-gray-600">
-                  {m.perfis?.telefone} · {m.marca} {m.modelo} {m.moto_ano ?? ""} · {m.cor} · {m.placa}
+                  {m.perfis?.telefone && mascararTelefone(m.perfis.telefone)} · {m.marca} {m.modelo} {m.moto_ano ?? ""} · {m.cor} · {m.placa}
                 </p>
                 {m.cnh_validade && (
                   <p className="text-sm text-gray-600">CNH {m.cnh_categoria ?? ""} válida até {formatarData(m.cnh_validade)}</p>
@@ -145,10 +146,12 @@ function FormMotorista({ ficha, aoSalvar }: { ficha?: Ficha; aoSalvar: () => voi
     <form onSubmit={enviar} className="grid gap-3 rounded-xl bg-fundo p-4 sm:grid-cols-2 lg:grid-cols-3">
       <p className={secao}>Dados pessoais</p>
       <Campo nome="nome" rotulo="Nome completo" valor={p?.nome_completo} obrigatorio />
-      {!ficha && <Campo nome="telefone" rotulo="Celular (login)" tipo="tel" obrigatorio />}
+      {!ficha && <Campo nome="telefone" rotulo="Celular (login)" tipo="tel" obrigatorio
+        inputMode="tel" placeholder="(14) 99999-9999" maxLength={15} onChange={aoDigitarComMascara(mascararTelefone)} />}
       {!ficha && <Campo nome="senha" rotulo="Senha inicial" tipo="password" obrigatorio minLength={6} />}
       <Campo nome="data_nascimento" rotulo="Data de nascimento" tipo="date" valor={p?.data_nascimento} />
-      <Campo nome="cpf" rotulo="CPF" valor={ficha?.cpf} inputMode="numeric" />
+      <Campo nome="cpf" rotulo="CPF" valor={ficha?.cpf ? mascararCPF(ficha.cpf) : ""} inputMode="numeric"
+        placeholder="000.000.000-00" maxLength={14} onChange={aoDigitarComMascara(mascararCPF)} />
       <Campo nome="rg" rotulo="RG" valor={ficha?.rg} />
 
       <p className={secao}>Endereço</p>
