@@ -115,23 +115,6 @@ export function MapaSelecao({
 
   if (!CHAVE_MAPS_NAVEGADOR) return null;
 
-  function minhaLocalizacao() {
-    if (!navigator.geolocation) return setErro("Localização indisponível neste aparelho");
-    navigator.geolocation.getCurrentPosition(
-      async (pos) => {
-        const ponto = { lat: pos.coords.latitude, lng: pos.coords.longitude };
-        let endereco: string | null = null;
-        try {
-          endereco = await enderecoDoPonto(await carregarGoogleMaps(), ponto);
-        } catch { /* mantém só a coordenada */ }
-        aoMarcarRef.current("origem", ponto, endereco);
-        setAlvo("destino");
-      },
-      () => setErro("Não foi possível obter sua localização"),
-      { enableHighAccuracy: true, timeout: 10000 },
-    );
-  }
-
   return (
     <div className="space-y-2">
       <div className="flex flex-wrap gap-2 text-sm">
@@ -141,9 +124,6 @@ export function MapaSelecao({
             {a === "origem" ? "A · Marcar saída" : "B · Marcar destino"}
           </button>
         ))}
-        <button type="button" onClick={minhaLocalizacao} className="rounded-full bg-fundo px-3 py-1 font-bold text-verde">
-          📍 Estou aqui
-        </button>
       </div>
       <div ref={div} className="h-64 w-full overflow-hidden rounded-xl border border-borda bg-fundo" />
       <p className="text-xs text-gray-600">Toque no mapa para marcar {alvo === "origem" ? "de onde você sai" : "para onde vai"}. Arraste os marcadores A e B para ajustar.</p>

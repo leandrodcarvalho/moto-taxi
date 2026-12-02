@@ -1,7 +1,6 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { IlustracaoMoto } from "@/components/IlustracaoMoto";
 import { Avaliacao } from "@/components/Avaliacao";
 import { MediaNota } from "@/components/Estrelas";
 import { Trajeto } from "@/components/Trajeto";
@@ -171,10 +170,8 @@ function NovaCorrida({ aoCriar }: { aoCriar: () => void }) {
     <div className="space-y-4">
       <div className="overflow-hidden rounded-2xl bg-gradient-to-br from-preto via-verde-escuro to-verde p-5 text-white">
         <h1 className="titulo-marca text-4xl">
-          Chame um <span className="text-limao">moto-táxi</span>
+          Chame a <span className="text-limao">Millênio</span>
         </h1>
-        <p className="mt-1 opacity-90">Rápido, seguro e de confiança em Avaré.</p>
-        <IlustracaoMoto className="ml-auto mt-2 w-44" />
       </div>
 
       <form
