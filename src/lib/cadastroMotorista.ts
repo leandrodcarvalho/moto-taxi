@@ -40,15 +40,17 @@ export function camposMotorista(f: FormData) {
 
 /** Campos pessoais que ficam em perfis. */
 export function camposPerfil(f: FormData) {
-  const uf = texto(f, "uf");
+  const numero = (k: string) => {
+    const v = Number(texto(f, k));
+    return texto(f, k) && Number.isFinite(v) ? v : null;
+  };
+  // Endereço em campo único (as colunas antigas rua/número/bairro ficam como estavam).
   return {
     nome_completo: texto(f, "nome"),
     data_nascimento: texto(f, "data_nascimento"),
-    rua: texto(f, "rua"),
-    numero: texto(f, "numero"),
-    bairro: texto(f, "bairro"),
-    cidade: texto(f, "cidade"),
-    uf: uf ? uf.toUpperCase().slice(0, 2) : null,
+    endereco: texto(f, "endereco"),
+    endereco_lat: numero("endereco_lat"),
+    endereco_lng: numero("endereco_lng"),
   };
 }
 

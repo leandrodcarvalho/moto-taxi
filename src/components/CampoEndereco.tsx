@@ -28,6 +28,7 @@ export function CampoEndereco({
   aoDigitar,
   aoEscolher,
   salvo,
+  obrigatorio = true,
 }: {
   id: string;
   rotulo: string;
@@ -36,6 +37,7 @@ export function CampoEndereco({
   aoDigitar: (texto: string) => void;
   aoEscolher: (texto: string, ponto: Ponto | null) => void;
   salvo?: EnderecoSalvo | null;
+  obrigatorio?: boolean;
 }) {
   const [sugestoes, setSugestoes] = useState<Sugestao[]>([]);
   const [aberto, setAberto] = useState(false);
@@ -137,7 +139,7 @@ export function CampoEndereco({
       <input
         id={id}
         className="campo"
-        required
+        required={obrigatorio}
         autoComplete="off"
         placeholder="Digite rua, número ou um local"
         value={valor}
