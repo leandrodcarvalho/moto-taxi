@@ -51,7 +51,7 @@ export default function Cadastro() {
         ? await supabase.auth.signUp({
             phone: normalizarCelular(contato),
             password: senha,
-            options: { data: dados, channel: "whatsapp" },
+            options: { data: dados },
           })
         : await supabase.auth.signUp({
             email: contato.trim(),
@@ -96,7 +96,7 @@ export default function Cadastro() {
                     onClick={() => { setCanal(c); setContato(""); }}
                     className={canal === c ? "botao" : "botao-contorno"}
                   >
-                    {c === "celular" ? "WhatsApp" : "E-mail"}
+                    {c === "celular" ? "SMS" : "E-mail"}
                   </button>
                 ))}
               </div>
@@ -162,7 +162,7 @@ export default function Cadastro() {
           <form onSubmit={confirmarCodigo} className="cartao space-y-4">
             <h1 className="titulo-marca text-3xl text-verde">Confirme o código</h1>
             <p>
-              Enviamos um código {canal === "celular" ? "pelo WhatsApp" : "por e-mail"} para{" "}
+              Enviamos um código {canal === "celular" ? "por SMS" : "por e-mail"} para{" "}
               <strong>{contato}</strong>.
             </p>
             <input

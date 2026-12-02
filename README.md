@@ -6,7 +6,7 @@ Primeiro cliente: **Moto Táxi Millênio**. A base já é multi-empresa para ate
 ## Stack
 
 - **Next.js 15 + TypeScript + Tailwind CSS** (front e back no mesmo projeto)
-- **Supabase**: PostgreSQL, autenticação (senha + código por WhatsApp ou e-mail) e tempo real
+- **Supabase**: PostgreSQL, autenticação (senha + código por SMS ou e-mail) e tempo real
 - **Google Maps Routes API**: distância real para calcular o valor previsto
 - Hospedagem: **Cloudflare Workers** (app, via [OpenNext](https://opennext.js.org/cloudflare)) + **Supabase** (banco)
 
@@ -87,7 +87,10 @@ src/
    Em um banco que já existe, rode só as migrações novas, **antes** de publicar o código que depende delas.
 2. Em **Authentication > Providers**:
    - **Email**: ative "Confirm email" e, em **Email Templates > Confirm signup**, use `{{ .Token }}` para enviar o código de 6 dígitos.
-   - **Phone**: ative com o provedor **Twilio** (ou Twilio Verify) e habilite o canal WhatsApp.
+   - **Phone**: ative o provedor Phone e "Enable phone confirmations". O SMS não sai pela Twilio: em
+     **Authentication > Hooks**, crie um **Send SMS hook** do tipo HTTPS apontando para `https://<seu-app>/api/auth/sms`
+     e gere o segredo. O app envia o SMS pela **Comtele** (`src/lib/sms.ts`); para trocar de serviço, mude só esse arquivo.
+     Variáveis (somente servidor): `SEND_SMS_HOOK_SECRET` (o segredo do hook, `v1,whsec_...`) e `COMTELE_API_KEY`.
 3. No Google Cloud, ative **Routes API**, **Maps JavaScript API**, **Geocoding API** e **Places API (New)**. Crie duas chaves: uma do servidor
    (Routes) e uma do navegador (Maps JavaScript + Geocoding + Places API (New)), restrita ao domínio do app.
 4. Copie `.env.example` para `.env.local` e preencha.
