@@ -21,6 +21,18 @@ Primeiro cliente: **Moto Táxi Millênio**. A base já é multi-empresa para ate
 Status da corrida: `solicitada` → `atribuida` → `em_andamento` → `concluida` (ou `cancelada`).
 Se o motorista recusa uma corrida `atribuida`, ela volta para `solicitada` e a recusa fica registrada.
 
+## Versão do app
+
+A versão aparece no rodapé de todas as telas (ex.: **Versão 0.1**), para conferir se uma alteração já está no ar
+e se o cliente está vendo a última versão. Ela fica num lugar só: `src/lib/versao.ts` (constante `VERSAO_APP`).
+
+- **A cada nova solicitação de alteração**, some 1 ao número depois do ponto: 0.1 → 0.2 → 0.3 ...
+- **O número antes do ponto** (0 → 1) só muda quando o Leandro pedir.
+- O campo `version` do `package.json` não é usado para isso.
+
+Se o rodapé ainda mostra a versão antiga depois do deploy, o app instalado pode estar com a página guardada:
+feche e abra de novo (ou recarregue a página).
+
 ## Recursos da versão APP
 
 - **App instalável (PWA)** em Android e iPhone: manifesto, ícones, service worker, tela offline e botão "Instalar o app".

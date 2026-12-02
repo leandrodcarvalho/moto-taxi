@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { criarClienteNavegador } from "@/lib/supabase/client";
 import type { ConfigEmpresa } from "@/lib/tipos";
+import { TituloComAjuda } from "@/components/TituloComAjuda";
 
 /** Telefone do suporte e regras do saldo pré-pago. */
 export function Configuracoes({ config, aoSalvar }: { config: ConfigEmpresa; aoSalvar: () => void }) {
@@ -46,15 +47,20 @@ export function Configuracoes({ config, aoSalvar }: { config: ConfigEmpresa; aoS
       </fieldset>
 
       <fieldset className="space-y-3">
-        <legend className="titulo-marca text-2xl text-verde">Saldo pré-pago dos motoristas</legend>
-        <label className="flex items-start gap-2">
-          <input type="checkbox" name="controle_saldo" className="mt-1" defaultChecked={config.controle_saldo} />
-          <span>
-            <strong>Ligar controle de saldo</strong>
-            <span className="block text-sm text-gray-600">
+        <legend className="w-full">
+          <TituloComAjuda titulo="Saldo pré-pago dos motoristas">
+            <span className="block">
               Cada corrida concluída é descontada do saldo do motorista, e quem fica sem saldo deixa de receber corridas.
             </span>
-          </span>
+            <span className="mt-2 block">
+              Exemplos: 100% e R$ 0,00 desconta o valor inteiro da corrida; 10% e R$ 0,00 desconta uma comissão;
+              0% e R$ 1,50 desconta uma taxa fixa.
+            </span>
+          </TituloComAjuda>
+        </legend>
+        <label className="flex items-center gap-2 font-semibold">
+          <input type="checkbox" name="controle_saldo" defaultChecked={config.controle_saldo} />
+          Ligar controle de saldo
         </label>
         <div className="grid gap-3 sm:grid-cols-2">
           <div>
@@ -68,10 +74,6 @@ export function Configuracoes({ config, aoSalvar }: { config: ConfigEmpresa; aoS
               defaultValue={Number(config.desconto_fixo).toFixed(2).replace(".", ",")} />
           </div>
         </div>
-        <p className="text-xs text-gray-600">
-          Exemplos: 100% e R$ 0,00 desconta o valor inteiro da corrida; 10% e R$ 0,00 desconta uma comissão;
-          0% e R$ 1,50 desconta uma taxa fixa.
-        </p>
       </fieldset>
 
       {erro && <p className="text-sm text-red-700">{erro}</p>}
