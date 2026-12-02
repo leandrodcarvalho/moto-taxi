@@ -76,7 +76,7 @@ src/
 2. Em **Authentication > Providers**:
    - **Email**: ative "Confirm email" e, em **Email Templates > Confirm signup**, use `{{ .Token }}` para enviar o código de 6 dígitos.
    - **Phone**: ative com o provedor **Twilio** (ou Twilio Verify) e habilite o canal WhatsApp.
-3. No Google Cloud, ative **Routes API**, **Maps JavaScript API** e **Geocoding API** e **Places API (New)**. Crie duas chaves: uma do servidor
+3. No Google Cloud, ative **Routes API**, **Maps JavaScript API**, **Geocoding API** e **Places API (New)**. Crie duas chaves: uma do servidor
    (Routes) e uma do navegador (Maps JavaScript + Geocoding + Places API (New)), restrita ao domínio do app.
 4. Copie `.env.example` para `.env.local` e preencha.
 5. `npm install` e `npm run dev`.
