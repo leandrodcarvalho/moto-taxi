@@ -9,8 +9,8 @@ import { EMPRESA_SLUG } from "@/lib/empresa";
 export default async function Inicio() {
   const config = await buscarConfigEmpresa({ slug: EMPRESA_SLUG });
   return (
-    <main className="min-h-dvh bg-preto bg-gradient-to-br from-preto via-verde-escuro to-verde text-white">
-      <div className="mx-auto flex min-h-dvh max-w-md flex-col justify-between px-6 py-10">
+    <main className="min-h-[calc(100dvh-var(--altura-rodape))] bg-preto bg-gradient-to-br from-preto via-verde-escuro to-verde text-white">
+      <div className="mx-auto flex min-h-[calc(100dvh-var(--altura-rodape))] max-w-md flex-col justify-between px-6 py-10">
         <div>
           <Marca tamanho="lg" />
           <p className="titulo-marca mt-4 text-xl text-white">
