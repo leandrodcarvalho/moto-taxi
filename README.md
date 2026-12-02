@@ -33,7 +33,7 @@ Se o motorista recusa uma corrida `atribuida`, ela volta para `solicitada` e a r
   quem não responde fica indisponível. Sem ninguém, a chamada fica na aba Aguardando para a central.
   As ofertas vencidas andam enquanto houver uma tela aberta (cliente aguardando, motorista ou central).
   Para não depender disso, ative a extensão `pg_cron` no Supabase e agende `select processar_ofertas();` a cada minuto.
-- **Mapas** (Google Maps JavaScript API): o cliente marca origem e destino no mapa e acompanha o motorista até o fim;
+- **Mapas** (Google Maps JavaScript API): o cliente recebe sugestões de endereço enquanto digita (priorizando a cidade dele), marca ou arrasta origem e destino no mapa e acompanha o motorista até o fim;
   o motorista compartilha a localização enquanto está disponível ou atendendo e tem atalho para navegar.
 - **Cadastro completo do motorista**: dados pessoais, endereço, CNH, moto (ano, RENAVAM) e documentos (foto, CNH, CRLV,
   comprovante de residência) no bucket privado `documentos` do Supabase Storage, vistos pela central com links temporários.
@@ -76,8 +76,8 @@ src/
 2. Em **Authentication > Providers**:
    - **Email**: ative "Confirm email" e, em **Email Templates > Confirm signup**, use `{{ .Token }}` para enviar o código de 6 dígitos.
    - **Phone**: ative com o provedor **Twilio** (ou Twilio Verify) e habilite o canal WhatsApp.
-3. No Google Cloud, ative **Routes API**, **Maps JavaScript API** e **Geocoding API**. Crie duas chaves: uma do servidor
-   (Routes) e uma do navegador (Maps JavaScript + Geocoding), restrita ao domínio do app.
+3. No Google Cloud, ative **Routes API**, **Maps JavaScript API**, **Geocoding API** e **Places API (New)**. Crie duas chaves: uma do servidor
+   (Routes) e uma do navegador (Maps JavaScript + Geocoding + Places API (New)), restrita ao domínio do app.
 4. Copie `.env.example` para `.env.local` e preencha.
 5. `npm install` e `npm run dev`.
 6. Cadastre-se pelo site e torne-se administrador no SQL Editor:

@@ -9,6 +9,8 @@ import { StatusCorridaSelo } from "@/components/StatusCorrida";
 import { Protocolo } from "@/components/Protocolo";
 import { MapaSelecao } from "@/components/MapaSelecao";
 import { MapaCorrida } from "@/components/MapaCorrida";
+import { CampoEndereco } from "@/components/CampoEndereco";
+import { obterLocalizacaoAproximada } from "@/lib/localizacao";
 import { useTempoRealCorridas } from "@/hooks/useTempoReal";
 import { criarClienteNavegador } from "@/lib/supabase/client";
 import { formatarReais } from "@/lib/preco";
@@ -146,6 +148,10 @@ function NovaCorrida({ aoCriar }: { aoCriar: () => void }) {
   const [estimativa, setEstimativa] = useState<Estimativa | null>(null);
   const [erro, setErro] = useState<string | null>(null);
   const [ocupado, setOcupado] = useState(false);
+  const [perto, setPerto] = useState<Ponto | null>(null);
+
+  // Posição aproximada do cliente: prioriza endereços da cidade dele nas sugestões e no mapa.
+  useEffect(() => { obterLocalizacaoAproximada().then(setPerto); }, []);
 
   async function chamar(url: string) {
     setErro(null);
@@ -178,6 +184,7 @@ function NovaCorrida({ aoCriar }: { aoCriar: () => void }) {
         <MapaSelecao
           origem={origemPonto}
           destino={destinoPonto}
+          perto={perto}
           aoMarcar={(alvo, ponto, endereco) => {
             setEstimativa(null);
             const texto = endereco ?? `Ponto no mapa (${ponto.lat.toFixed(5)}, ${ponto.lng.toFixed(5)})`;
@@ -185,16 +192,12 @@ function NovaCorrida({ aoCriar }: { aoCriar: () => void }) {
             else { setDestinoPonto(ponto); setDestino(texto); }
           }}
         />
-        <div>
-          <label className="rotulo" htmlFor="origem">De onde você sai?</label>
-          <input id="origem" className="campo" required placeholder="Rua e número" value={origem}
-            onChange={(e) => { setOrigem(e.target.value); setOrigemPonto(null); setEstimativa(null); }} />
-        </div>
-        <div>
-          <label className="rotulo" htmlFor="destino">Para onde vai?</label>
-          <input id="destino" className="campo" required placeholder="Rua e número" value={destino}
-            onChange={(e) => { setDestino(e.target.value); setDestinoPonto(null); setEstimativa(null); }} />
-        </div>
+        <CampoEndereco id="origem" rotulo="De onde você sai?" valor={origem} perto={perto}
+          aoDigitar={(t) => { setOrigem(t); setOrigemPonto(null); setEstimativa(null); }}
+          aoEscolher={(t, p) => { setOrigem(t); setOrigemPonto(p); setEstimativa(null); }} />
+        <CampoEndereco id="destino" rotulo="Para onde vai?" valor={destino} perto={perto}
+          aoDigitar={(t) => { setDestino(t); setDestinoPonto(null); setEstimativa(null); }}
+          aoEscolher={(t, p) => { setDestino(t); setDestinoPonto(p); setEstimativa(null); }} />
 
         {!estimativa && (
           <button className="botao w-full" disabled={ocupado}>
