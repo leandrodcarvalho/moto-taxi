@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Barlow_Condensed, Inter } from "next/font/google";
 import { RegistrarApp } from "@/components/RegistrarApp";
+import { Rodape } from "@/components/Rodape";
 import "./globals.css";
 
 const inter = Inter({ variable: "--font-inter", subsets: ["latin"] });
@@ -27,7 +28,11 @@ export const viewport: Viewport = { themeColor: "#0b5d1e" };
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="pt-BR">
-      <body className={`${inter.variable} ${barlow.variable} antialiased`}>{children}<RegistrarApp /></body>
+      <body className={`${inter.variable} ${barlow.variable} antialiased`}>
+        {children}
+        <Rodape />
+        <RegistrarApp />
+      </body>
     </html>
   );
 }

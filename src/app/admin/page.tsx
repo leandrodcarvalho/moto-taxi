@@ -8,8 +8,8 @@ export default async function PaginaAdmin() {
   const config = await buscarConfigEmpresa({ id: perfil.empresa_id });
   return (
     <>
-      <Cabecalho nome={perfil.nome_completo} titulo="Administração" />
-      <main className="mx-auto max-w-5xl px-4 py-6">
+      <Cabecalho nome={perfil.nome_completo} titulo="Administração" largo />
+      <main className="mx-auto max-w-6xl px-4 py-6">
         <AdminAbas empresaId={perfil.empresa_id} configInicial={config} />
       </main>
     </>

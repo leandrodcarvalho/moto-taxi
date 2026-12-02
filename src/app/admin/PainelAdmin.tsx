@@ -90,13 +90,13 @@ export function PainelAdmin({
   const semSaldo = (m: MotoristaLista) => controleSaldo && Number(m.saldo) <= 0;
 
   return (
-    <div className="grid gap-6 lg:grid-cols-[1fr_20rem]">
+    <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem] [&>*]:min-w-0">
       <section className="space-y-4">
         <div className="flex gap-2 overflow-x-auto">
           {ABAS.map((a, i) => {
             const qtd = corridas.filter((c) => a.status.includes(c.status)).length;
             return (
-              <button key={a.rotulo} onClick={() => setAba(i)} className={aba === i ? "botao" : "botao-contorno"}>
+              <button key={a.rotulo} onClick={() => setAba(i)} className={`whitespace-nowrap ${aba === i ? "botao" : "botao-contorno"}`}>
                 {a.rotulo} ({qtd})
               </button>
             );

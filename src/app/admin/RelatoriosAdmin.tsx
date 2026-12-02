@@ -80,9 +80,9 @@ export function RelatoriosAdmin() {
             </button>
           ))}
         </div>
-        <div className="flex gap-2">
-          <div><label className="rotulo">De</label><input type="date" className="campo py-1.5" value={inicio} onChange={(e) => setInicio(e.target.value)} /></div>
-          <div><label className="rotulo">Até</label><input type="date" className="campo py-1.5" value={fim} onChange={(e) => setFim(e.target.value)} /></div>
+        <div className="grid w-full grid-cols-2 gap-2 sm:w-auto">
+          <div className="min-w-0"><label className="rotulo">De</label><input type="date" className="campo min-w-0 py-1.5" value={inicio} onChange={(e) => setInicio(e.target.value)} /></div>
+          <div className="min-w-0"><label className="rotulo">Até</label><input type="date" className="campo min-w-0 py-1.5" value={fim} onChange={(e) => setFim(e.target.value)} /></div>
         </div>
       </div>
       {erro && <p className="text-sm text-red-700">{erro}</p>}

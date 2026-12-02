@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { criarClienteNavegador } from "@/lib/supabase/client";
 import type { ConfigEmpresa, RegraTarifa } from "@/lib/tipos";
+import { TituloComAjuda } from "@/components/TituloComAjuda";
 
 const DIAS = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
 const num = (v: FormDataEntryValue | null) => Number(String(v ?? "").replace(",", "."));
@@ -11,7 +12,7 @@ const fmt = (n: number) => String(Number(n)).replace(".", ",");
 /** Tarifa dinâmica (ajuste manual e regras por horário) e distribuição automática das chamadas. */
 export function OperacaoAdmin({ empresaId, config, aoSalvar }: { empresaId: string; config: ConfigEmpresa; aoSalvar: () => void }) {
   return (
-    <div className="grid gap-6 lg:grid-cols-2">
+    <div className="grid gap-6 lg:grid-cols-2 [&>*]:min-w-0">
       <AjusteOperacao config={config} aoSalvar={aoSalvar} />
       <RegrasTarifa empresaId={empresaId} />
     </div>
@@ -45,8 +46,11 @@ function AjusteOperacao({ config, aoSalvar }: { config: ConfigEmpresa; aoSalvar:
   return (
     <form onSubmit={salvar} className="cartao space-y-5">
       <fieldset className="space-y-3">
-        <legend className="titulo-marca text-2xl text-verde">Tarifa dinâmica agora</legend>
-        <p className="text-sm text-gray-600">Use em dias de chuva ou situações especiais. Vale até você desligar.</p>
+        <legend className="w-full">
+          <TituloComAjuda titulo="Tarifa dinâmica agora">
+            Use em dias de chuva ou situações especiais. Vale até você desligar.
+          </TituloComAjuda>
+        </legend>
         <label className="flex items-center gap-2 font-semibold">
           <input type="checkbox" name="dinamica_ligada" defaultChecked={ligada} /> Ligar tarifa dinâmica
         </label>
@@ -65,16 +69,15 @@ function AjusteOperacao({ config, aoSalvar }: { config: ConfigEmpresa; aoSalvar:
       </fieldset>
 
       <fieldset className="space-y-3">
-        <legend className="titulo-marca text-2xl text-verde">Distribuição automática</legend>
-        <label className="flex items-start gap-2">
-          <input type="checkbox" name="distribuicao" className="mt-1" defaultChecked={config.distribuicao_automatica} />
-          <span>
-            <strong>Distribuir as chamadas automaticamente</strong>
-            <span className="block text-sm text-gray-600">
-              A chamada vai para o motorista disponível mais perto (ou o que está há mais tempo sem corrida).
-              Se ele recusar ou não responder, passa para o próximo. Sem ninguém disponível, fica na aba Aguardando.
-            </span>
-          </span>
+        <legend className="w-full">
+          <TituloComAjuda titulo="Distribuição automática">
+            A chamada vai para o motorista disponível mais perto (ou o que está há mais tempo sem corrida).
+            Se ele recusar ou não responder, passa para o próximo. Sem ninguém disponível, fica na aba Aguardando.
+          </TituloComAjuda>
+        </legend>
+        <label className="flex items-center gap-2 font-semibold">
+          <input type="checkbox" name="distribuicao" defaultChecked={config.distribuicao_automatica} />
+          Distribuir as chamadas automaticamente
         </label>
         <div className="max-w-48">
           <label className="rotulo" htmlFor="os">Tempo para responder (segundos)</label>

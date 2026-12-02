@@ -42,7 +42,7 @@ export function ContratoAdmin({ empresaId, config, aoSalvar }: { empresaId: stri
   const pendentes = motoristas.filter((m) => !aceitaramAtual.has(m.perfil_id));
 
   return (
-    <div className="grid gap-6 lg:grid-cols-[1fr_22rem]">
+    <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem] [&>*]:min-w-0">
       <section className="cartao space-y-3">
         <h2 className="titulo-marca text-2xl text-verde">Contrato do motorista {versao > 0 && `· versão ${versao}`}</h2>
         <p className="text-sm text-gray-600">
