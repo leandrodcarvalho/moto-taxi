@@ -1,8 +1,13 @@
 import Link from "next/link";
 import { Marca } from "@/components/Marca";
 import { IlustracaoMoto } from "@/components/IlustracaoMoto";
+import { AvisoSuporte } from "@/components/AvisoSuporte";
+import { InstalarApp } from "@/components/InstalarApp";
+import { buscarConfigEmpresa } from "@/lib/configEmpresa";
+import { EMPRESA_SLUG } from "@/lib/empresa";
 
-export default function Inicio() {
+export default async function Inicio() {
+  const config = await buscarConfigEmpresa({ slug: EMPRESA_SLUG });
   return (
     <main className="min-h-dvh bg-preto bg-gradient-to-br from-preto via-verde-escuro to-verde text-white">
       <div className="mx-auto flex min-h-dvh max-w-md flex-col justify-between px-6 py-10">
@@ -22,9 +27,11 @@ export default function Inicio() {
           <Link href="/entrar" className="botao-contorno-claro w-full">
             Já tenho conta
           </Link>
+          <InstalarApp />
           <p className="pt-4 text-center text-sm opacity-80">
             Avaré/SP · Segunda a domingo, das 06h às 23h
           </p>
+          <AvisoSuporte telefone={config.telefone_suporte} horario={config.horario_suporte} claro />
         </div>
       </div>
     </main>

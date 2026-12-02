@@ -4,17 +4,40 @@ import { useCallback, useEffect, useState } from "react";
 import { Avaliacao } from "@/components/Avaliacao";
 import { MediaNota } from "@/components/Estrelas";
 import { StatusCorridaSelo } from "@/components/StatusCorrida";
+import { Protocolo } from "@/components/Protocolo";
 import { Trajeto } from "@/components/Trajeto";
 import { useTempoRealCorridas } from "@/hooks/useTempoReal";
 import { criarClienteNavegador } from "@/lib/supabase/client";
+import { MapaCorrida } from "@/components/MapaCorrida";
+import { linkNavegacao } from "@/lib/googleMaps";
 import type { Corrida } from "@/lib/tipos";
+import { Disponibilidade } from "./Disponibilidade";
+import { OfertaChamada } from "./OfertaChamada";
+import { useCompartilharPosicao } from "./useCompartilharPosicao";
+import { RecusarCorrida } from "./RecusarCorrida";
+import { SaldoMotorista } from "./SaldoMotorista";
+import { MinhasRecusas } from "./MinhasRecusas";
 
 type Cliente = { nome_completo: string; telefone: string | null; rua: string | null; numero: string | null; bairro: string | null };
 type CorridaMotorista = Corrida & { cliente: Cliente | null; mediaCliente: number | null; avaliada: boolean };
 
-export function PainelMotorista({ motoristaId }: { motoristaId: string }) {
+export function PainelMotorista({
+  motoristaId,
+  controleSaldo,
+  distribuicaoAutomatica,
+}: {
+  motoristaId: string;
+  controleSaldo: boolean;
+  distribuicaoAutomatica: boolean;
+}) {
   const supabase = criarClienteNavegador();
   const [corridas, setCorridas] = useState<CorridaMotorista[]>([]);
+  const [versao, setVersao] = useState(0);
+  const [disponivel, setDisponivel] = useState(false);
+  const emAtendimento = corridas.some((c) => c.status === "atribuida" || c.status === "em_andamento");
+
+  // Compartilha a localização enquanto está disponível ou atendendo, para o mapa do cliente e a distribuição.
+  const posicao = useCompartilharPosicao(disponivel || emAtendimento);
 
   const carregar = useCallback(async () => {
     const { data } = await supabase
@@ -39,6 +62,7 @@ export function PainelMotorista({ motoristaId }: { motoristaId: string }) {
         }),
     );
     setCorridas(comMedia);
+    setVersao((v) => v + 1);
   }, [supabase, motoristaId]);
 
   useEffect(() => { carregar(); }, [carregar]);
@@ -52,9 +76,18 @@ export function PainelMotorista({ motoristaId }: { motoristaId: string }) {
 
   return (
     <div className="space-y-4">
+      {controleSaldo && <SaldoMotorista motoristaId={motoristaId} versao={versao} />}
+      {distribuicaoAutomatica && (
+        <Disponibilidade motoristaId={motoristaId} aoMudar={setDisponivel} erroPosicao={posicao.erro} />
+      )}
+      <OfertaChamada motoristaId={motoristaId} aoAceitar={carregar} />
       <h1 className="titulo-marca text-3xl text-verde">Minhas corridas</h1>
       {corridas.length === 0 && (
-        <p className="cartao text-center text-gray-600">Nenhuma corrida no momento. Aguarde o administrador.</p>
+        <p className="cartao text-center text-gray-600">
+          {distribuicaoAutomatica
+            ? "Nenhuma corrida no momento. Fique disponível para receber chamadas."
+            : "Nenhuma corrida no momento. Aguarde o administrador."}
+        </p>
       )}
 
       {corridas.map((c) => (
@@ -63,6 +96,7 @@ export function PainelMotorista({ motoristaId }: { motoristaId: string }) {
             <p className="text-lg font-bold">{c.cliente?.nome_completo}</p>
             <StatusCorridaSelo status={c.status} />
           </div>
+          <Protocolo numero={c.protocolo} />
           <MediaNota media={c.mediaCliente} />
           {c.cliente?.telefone && (
             <a href={`https://wa.me/${c.cliente.telefone.replace(/\D/g, "")}`} className="block text-sm font-bold text-verde underline">
@@ -70,11 +104,29 @@ export function PainelMotorista({ motoristaId }: { motoristaId: string }) {
             </a>
           )}
           <Trajeto corrida={c} />
+          {(c.status === "atribuida" || c.status === "em_andamento") && (
+            <>
+              <MapaCorrida corrida={c} motoristaId={motoristaId} />
+              <a
+                className="botao-contorno w-full"
+                target="_blank"
+                rel="noreferrer"
+                href={c.status === "atribuida"
+                  ? linkNavegacao({ lat: c.origem_lat, lng: c.origem_lng }, c.origem_endereco)
+                  : linkNavegacao({ lat: c.destino_lat, lng: c.destino_lng }, c.destino_endereco)}
+              >
+                🧭 Navegar até {c.status === "atribuida" ? "o cliente" : "o destino"}
+              </a>
+            </>
+          )}
 
           {c.status === "atribuida" && (
-            <button className="botao-destaque w-full" onClick={() => acao("iniciar_corrida", c.id)}>
-              Iniciar atendimento
-            </button>
+            <>
+              <button className="botao-destaque w-full" onClick={() => acao("iniciar_corrida", c.id)}>
+                Iniciar atendimento
+              </button>
+              <RecusarCorrida corridaId={c.id} aoRecusar={carregar} />
+            </>
           )}
           {c.status === "em_andamento" && (
             <button className="botao w-full" onClick={() => acao("finalizar_corrida", c.id)}>
@@ -86,6 +138,8 @@ export function PainelMotorista({ motoristaId }: { motoristaId: string }) {
           )}
         </article>
       ))}
+
+      <MinhasRecusas motoristaId={motoristaId} versao={versao} />
     </div>
   );
 }

@@ -8,7 +8,7 @@ export async function POST(request: Request) {
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return NextResponse.json({ erro: "Não autenticado" }, { status: 401 });
 
-  const { origem, destino } = await request.json();
+  const pedido = await request.json();
   const { data: perfil } = await supabase
     .from("perfis").select("empresa_id, papel").eq("id", user.id).single();
   if (perfil?.papel !== "cliente") return NextResponse.json({ erro: "Sem permissão" }, { status: 403 });
@@ -21,7 +21,8 @@ export async function POST(request: Request) {
   if (count) return NextResponse.json({ erro: "Você já tem uma corrida ativa" }, { status: 409 });
 
   try {
-    const est = await estimarCorrida(supabase, perfil.empresa_id, origem ?? "", destino ?? "");
+    if (!pedido.origem?.trim() || !pedido.destino?.trim()) throw new Error("Informe origem e destino");
+    const est = await estimarCorrida(supabase, perfil.empresa_id, pedido);
     const { data, error } = await supabase
       .from("corridas")
       .insert({
@@ -32,6 +33,12 @@ export async function POST(request: Request) {
         distancia_km: est.distanciaKm,
         duracao_min: est.duracaoMin,
         valor_estimado: est.valor,
+        tarifa_multiplicador: est.multiplicador,
+        tarifa_motivo: est.motivoDinamica,
+        origem_lat: est.origemPonto?.lat ?? null,
+        origem_lng: est.origemPonto?.lng ?? null,
+        destino_lat: est.destinoPonto?.lat ?? null,
+        destino_lng: est.destinoPonto?.lng ?? null,
       })
       .select()
       .single();

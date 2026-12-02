@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Barlow_Condensed, Inter } from "next/font/google";
+import { RegistrarApp } from "@/components/RegistrarApp";
 import "./globals.css";
 
 const inter = Inter({ variable: "--font-inter", subsets: ["latin"] });
@@ -13,6 +14,12 @@ const barlow = Barlow_Condensed({
 export const metadata: Metadata = {
   title: "Moto Táxi Millênio",
   description: "Chame um moto-táxi em Avaré/SP. Tradição e confiança em todos os destinos!",
+  applicationName: "Millênio",
+  appleWebApp: { capable: true, title: "Millênio", statusBarStyle: "black-translucent" },
+  icons: {
+    icon: [{ url: "/icones/icone-192.png", sizes: "192x192", type: "image/png" }],
+    apple: [{ url: "/icones/apple-touch-icon.png", sizes: "180x180" }],
+  },
 };
 
 export const viewport: Viewport = { themeColor: "#0b5d1e" };
@@ -20,7 +27,7 @@ export const viewport: Viewport = { themeColor: "#0b5d1e" };
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="pt-BR">
-      <body className={`${inter.variable} ${barlow.variable} antialiased`}>{children}</body>
+      <body className={`${inter.variable} ${barlow.variable} antialiased`}>{children}<RegistrarApp /></body>
     </html>
   );
 }

@@ -1,55 +1,54 @@
 import { NextResponse } from "next/server";
-import { criarClienteAdmin, criarClienteServidor } from "@/lib/supabase/server";
+import { criarClienteAdmin } from "@/lib/supabase/server";
 import { normalizarCelular, celularValido } from "@/lib/contato";
+import { exigirAdminApi } from "@/lib/adminApi";
+import { camposMotorista, camposPerfil, enviarDocumentos } from "@/lib/cadastroMotorista";
 
-/** Cadastro de motorista feito pelo administrador. */
+/** Cadastro completo de motorista feito pelo administrador (dados, moto, CNH e documentos). */
 export async function POST(request: Request) {
-  const supabase = await criarClienteServidor();
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ erro: "Não autenticado" }, { status: 401 });
+  const admin = await exigirAdminApi();
+  if (!admin) return NextResponse.json({ erro: "Sem permissão" }, { status: 403 });
 
-  const { data: admin } = await supabase
-    .from("perfis").select("empresa_id, papel").eq("id", user.id).single();
-  if (admin?.papel !== "admin") return NextResponse.json({ erro: "Sem permissão" }, { status: 403 });
+  const f = await request.formData();
+  const perfil = camposPerfil(f);
+  const moto = camposMotorista(f);
+  const telefone = String(f.get("telefone") ?? "");
+  const senha = String(f.get("senha") ?? "");
 
-  const b = await request.json();
-  const obrigatorios = ["nome", "telefone", "senha", "marca", "modelo", "cor", "placa"];
-  if (obrigatorios.some((k) => !String(b[k] ?? "").trim())) {
-    return NextResponse.json({ erro: "Preencha todos os campos" }, { status: 400 });
+  if (!perfil.nome_completo || !telefone || !senha || !moto.marca || !moto.modelo || !moto.cor || !moto.placa) {
+    return NextResponse.json({ erro: "Preencha nome, telefone, senha e os dados da moto" }, { status: 400 });
   }
-  if (!celularValido(b.telefone)) {
-    return NextResponse.json({ erro: "Telefone inválido" }, { status: 400 });
-  }
+  if (!celularValido(telefone)) return NextResponse.json({ erro: "Telefone inválido" }, { status: 400 });
+  if (senha.length < 6) return NextResponse.json({ erro: "A senha precisa de 6 caracteres ou mais" }, { status: 400 });
 
   const service = criarClienteAdmin();
-  const { data: empresa } = await service
-    .from("empresas").select("slug").eq("id", admin.empresa_id).single();
+  const { data: empresa } = await service.from("empresas").select("slug").eq("id", admin.empresaId).single();
 
   // O gatilho cria o perfil como 'cliente'; em seguida promovemos para motorista.
   const { data: criado, error } = await service.auth.admin.createUser({
-    phone: normalizarCelular(b.telefone),
-    password: b.senha,
+    phone: normalizarCelular(telefone),
+    password: senha,
     phone_confirm: true,
-    user_metadata: { empresa: empresa?.slug, nome_completo: b.nome.trim() },
+    user_metadata: { empresa: empresa?.slug, nome_completo: perfil.nome_completo },
   });
   if (error || !criado.user) {
     return NextResponse.json({ erro: error?.message ?? "Falha ao criar usuário" }, { status: 422 });
   }
 
   const id = criado.user.id;
-  const { error: erroPerfil } = await service.from("perfis").update({ papel: "motorista" }).eq("id", id);
-  const { error: erroMoto } = await service.from("motoristas").insert({
-    perfil_id: id,
-    empresa_id: admin.empresa_id,
-    marca: b.marca.trim(),
-    modelo: b.modelo.trim(),
-    cor: b.cor.trim(),
-    placa: b.placa.trim().toUpperCase(),
-  });
-
-  if (erroPerfil || erroMoto) {
+  try {
+    const { error: e1 } = await service.from("perfis").update({ ...perfil, papel: "motorista" }).eq("id", id);
+    if (e1) throw e1;
+    const { error: e2 } = await service.from("motoristas").insert({ ...moto, perfil_id: id, empresa_id: admin.empresaId });
+    if (e2) throw e2;
+    const docs = await enviarDocumentos(service, f, admin.empresaId, id);
+    if (Object.keys(docs).length) {
+      const { error: e3 } = await service.from("motoristas").update(docs).eq("perfil_id", id);
+      if (e3) throw e3;
+    }
+  } catch (e) {
     await service.auth.admin.deleteUser(id);
-    return NextResponse.json({ erro: (erroPerfil ?? erroMoto)!.message }, { status: 422 });
+    return NextResponse.json({ erro: (e as Error).message }, { status: 422 });
   }
   return NextResponse.json({ id }, { status: 201 });
 }
