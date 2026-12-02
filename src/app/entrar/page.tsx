@@ -1,30 +1,42 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Cabecalho } from "@/components/Cabecalho";
 import { criarClienteNavegador } from "@/lib/supabase/client";
 import { normalizarCelular } from "@/lib/contato";
+import { mascararCelularOuEmail } from "@/lib/mascaras";
 
 export default function Entrar() {
   const supabase = criarClienteNavegador();
   const [erro, setErro] = useState<string | null>(null);
   const [enviando, setEnviando] = useState(false);
+  const [login, setLogin] = useState("");
+
+  // Se a pessoa voltar para esta tela pelo botão "voltar" do navegador, libera o botão de novo.
+  useEffect(() => {
+    const aoVoltar = (e: PageTransitionEvent) => { if (e.persisted) setEnviando(false); };
+    window.addEventListener("pageshow", aoVoltar);
+    return () => window.removeEventListener("pageshow", aoVoltar);
+  }, []);
 
   async function entrar(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setErro(null);
     const f = new FormData(e.currentTarget);
-    const login = String(f.get("login")).trim();
+    const usuario = login.trim();
     const password = String(f.get("senha"));
 
     setEnviando(true);
-    const { error } = login.includes("@")
-      ? await supabase.auth.signInWithPassword({ email: login, password })
-      : await supabase.auth.signInWithPassword({ phone: normalizarCelular(login), password });
-    setEnviando(false);
+    const { error } = usuario.includes("@")
+      ? await supabase.auth.signInWithPassword({ email: usuario, password })
+      : await supabase.auth.signInWithPassword({ phone: normalizarCelular(usuario), password });
 
-    if (error) return setErro("Celular/e-mail ou senha incorretos.");
+    if (error) {
+      setEnviando(false);
+      return setErro("Celular/e-mail ou senha incorretos.");
+    }
+    // Deu certo: o botão continua desabilitado até a próxima página abrir.
     window.location.href = "/auth/redirecionar";
   }
 
@@ -36,7 +48,8 @@ export default function Entrar() {
           <h1 className="titulo-marca text-3xl text-verde">Bem-vindo de volta</h1>
           <div>
             <label className="rotulo" htmlFor="login">Celular ou e-mail</label>
-            <input id="login" name="login" className="campo" required autoComplete="username" />
+            <input id="login" name="login" className="campo" required autoComplete="username"
+              value={login} onChange={(e) => setLogin(mascararCelularOuEmail(e.target.value))} />
           </div>
           <div>
             <label className="rotulo" htmlFor="senha">Senha</label>

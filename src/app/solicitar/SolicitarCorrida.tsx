@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Avaliacao } from "@/components/Avaliacao";
 import { MediaNota } from "@/components/Estrelas";
 import { Trajeto } from "@/components/Trajeto";
@@ -8,7 +8,7 @@ import { StatusCorridaSelo } from "@/components/StatusCorrida";
 import { Protocolo } from "@/components/Protocolo";
 import { MapaSelecao } from "@/components/MapaSelecao";
 import { MapaCorrida } from "@/components/MapaCorrida";
-import { CampoEndereco } from "@/components/CampoEndereco";
+import { CampoEndereco, type EnderecoSalvo } from "@/components/CampoEndereco";
 import { obterLocalizacaoAproximada } from "@/lib/localizacao";
 import { useTempoRealCorridas } from "@/hooks/useTempoReal";
 import { criarClienteNavegador } from "@/lib/supabase/client";
@@ -97,8 +97,26 @@ export function SolicitarCorrida({ clienteId }: { clienteId: string }) {
     return () => clearInterval(t);
   }, [aguardando, supabase]);
 
+  // Endereço do cadastro do cliente: aparece como sugestão nos campos de origem e destino.
+  const [enderecoCasa, setEnderecoCasa] = useState<EnderecoSalvo | null>(null);
+  useEffect(() => {
+    supabase
+      .from("perfis")
+      .select("endereco, endereco_lat, endereco_lng")
+      .eq("id", clienteId)
+      .maybeSingle<{ endereco: string | null; endereco_lat: number | null; endereco_lng: number | null }>()
+      .then(({ data }) => {
+        const texto = data?.endereco?.trim();
+        if (!texto) return;
+        const ponto = data!.endereco_lat != null && data!.endereco_lng != null
+          ? { lat: data!.endereco_lat, lng: data!.endereco_lng }
+          : null;
+        setEnderecoCasa({ rotulo: "Meu endereço", texto, ponto });
+      });
+  }, [supabase, clienteId]);
+
   if (carregando) return <p className="text-center">Carregando...</p>;
-  if (!corrida) return <NovaCorrida aoCriar={carregar} />;
+  if (!corrida) return <NovaCorrida aoCriar={carregar} enderecoCasa={enderecoCasa} />;
 
   return (
     <div className="space-y-4">
@@ -139,7 +157,7 @@ export function SolicitarCorrida({ clienteId }: { clienteId: string }) {
   );
 }
 
-function NovaCorrida({ aoCriar }: { aoCriar: () => void }) {
+function NovaCorrida({ aoCriar, enderecoCasa }: { aoCriar: () => void; enderecoCasa: EnderecoSalvo | null }) {
   const [origem, setOrigem] = useState("");
   const [destino, setDestino] = useState("");
   const [origemPonto, setOrigemPonto] = useState<Ponto | null>(null);
@@ -148,6 +166,14 @@ function NovaCorrida({ aoCriar }: { aoCriar: () => void }) {
   const [erro, setErro] = useState<string | null>(null);
   const [ocupado, setOcupado] = useState(false);
   const [perto, setPerto] = useState<Ponto | null>(null);
+  const botaoConfirmar = useRef<HTMLButtonElement>(null);
+
+  // Quando o valor aparece, rola a tela até deixar o botão "Confirmar corrida" no meio.
+  useEffect(() => {
+    if (!estimativa) return;
+    const t = setTimeout(() => botaoConfirmar.current?.scrollIntoView({ behavior: "smooth", block: "center" }), 50);
+    return () => clearTimeout(t);
+  }, [estimativa]);
 
   // Posição aproximada do cliente: prioriza endereços da cidade dele nas sugestões e no mapa.
   useEffect(() => { obterLocalizacaoAproximada().then(setPerto); }, []);
@@ -189,10 +215,10 @@ function NovaCorrida({ aoCriar }: { aoCriar: () => void }) {
             else { setDestinoPonto(ponto); setDestino(texto); }
           }}
         />
-        <CampoEndereco id="origem" rotulo="De onde você sai?" valor={origem} perto={perto}
+        <CampoEndereco id="origem" rotulo="De onde você sai?" valor={origem} perto={perto} salvo={enderecoCasa}
           aoDigitar={(t) => { setOrigem(t); setOrigemPonto(null); setEstimativa(null); }}
           aoEscolher={(t, p) => { setOrigem(t); setOrigemPonto(p); setEstimativa(null); }} />
-        <CampoEndereco id="destino" rotulo="Para onde vai?" valor={destino} perto={perto}
+        <CampoEndereco id="destino" rotulo="Para onde vai?" valor={destino} perto={perto} salvo={enderecoCasa}
           aoDigitar={(t) => { setDestino(t); setDestinoPonto(null); setEstimativa(null); }}
           aoEscolher={(t, p) => { setDestino(t); setDestinoPonto(p); setEstimativa(null); }} />
 
@@ -215,6 +241,7 @@ function NovaCorrida({ aoCriar }: { aoCriar: () => void }) {
             )}
             <p className="text-xs text-gray-600">Valor previsto. Pagamento direto ao motorista.</p>
             <button
+              ref={botaoConfirmar}
               type="button"
               className="botao-destaque w-full text-lg"
               disabled={ocupado}

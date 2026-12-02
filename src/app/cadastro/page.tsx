@@ -6,7 +6,10 @@ import { useState } from "react";
 import { Cabecalho } from "@/components/Cabecalho";
 import { criarClienteNavegador } from "@/lib/supabase/client";
 import { celularValido, normalizarCelular, type Canal } from "@/lib/contato";
-import { CIDADE_PADRAO, EMPRESA_SLUG, UF_PADRAO } from "@/lib/empresa";
+import { EMPRESA_SLUG } from "@/lib/empresa";
+import { mascararTelefone } from "@/lib/mascaras";
+import { CampoEndereco } from "@/components/CampoEndereco";
+import type { Ponto } from "@/lib/tipos";
 
 type Etapa = "dados" | "codigo";
 
@@ -16,6 +19,8 @@ export default function Cadastro() {
 
   const [canal, setCanal] = useState<Canal>("celular");
   const [contato, setContato] = useState("");
+  const [endereco, setEndereco] = useState("");
+  const [enderecoPonto, setEnderecoPonto] = useState<Ponto | null>(null);
   const [etapa, setEtapa] = useState<Etapa>("dados");
   const [codigo, setCodigo] = useState("");
   const [erro, setErro] = useState<string | null>(null);
@@ -29,16 +34,15 @@ export default function Cadastro() {
     const senha = String(f.get("senha"));
     if (senha !== String(f.get("confirmar"))) return setErro("As senhas não conferem.");
     if (canal === "celular" && !celularValido(contato)) return setErro("Informe um celular com DDD.");
+    if (!endereco.trim()) return setErro("Informe seu endereço.");
 
     const dados = {
       empresa: EMPRESA_SLUG,
       nome_completo: String(f.get("nome")).trim(),
       data_nascimento: String(f.get("nascimento")),
-      rua: String(f.get("rua")).trim(),
-      numero: String(f.get("numero")).trim(),
-      bairro: String(f.get("bairro")).trim(),
-      cidade: String(f.get("cidade")).trim(),
-      uf: String(f.get("uf")).trim().toUpperCase(),
+      endereco: endereco.trim(),
+      endereco_lat: enderecoPonto?.lat ?? null,
+      endereco_lng: enderecoPonto?.lng ?? null,
     };
 
     setEnviando(true);
@@ -109,8 +113,9 @@ export default function Cadastro() {
                 type={canal === "celular" ? "tel" : "email"}
                 inputMode={canal === "celular" ? "tel" : "email"}
                 placeholder={canal === "celular" ? "(14) 99999-9999" : "voce@email.com"}
+                maxLength={canal === "celular" ? 15 : undefined}
                 value={contato}
-                onChange={(e) => setContato(e.target.value)}
+                onChange={(e) => setContato(canal === "celular" ? mascararTelefone(e.target.value) : e.target.value)}
               />
             </div>
 
@@ -124,32 +129,14 @@ export default function Cadastro() {
               <input id="nascimento" name="nascimento" type="date" className="campo" required />
             </div>
 
-            <div className="grid grid-cols-[1fr_7rem] gap-2">
-              <div>
-                <label className="rotulo" htmlFor="rua">Rua</label>
-                <input id="rua" name="rua" className="campo" required autoComplete="address-line1" />
-              </div>
-              <div>
-                <label className="rotulo" htmlFor="numero">Número</label>
-                <input id="numero" name="numero" className="campo" required />
-              </div>
-            </div>
-
-            <div>
-              <label className="rotulo" htmlFor="bairro">Bairro</label>
-              <input id="bairro" name="bairro" className="campo" required />
-            </div>
-
-            <div className="grid grid-cols-[1fr_5rem] gap-2">
-              <div>
-                <label className="rotulo" htmlFor="cidade">Cidade</label>
-                <input id="cidade" name="cidade" className="campo" required defaultValue={CIDADE_PADRAO} />
-              </div>
-              <div>
-                <label className="rotulo" htmlFor="uf">Estado</label>
-                <input id="uf" name="uf" className="campo" required maxLength={2} defaultValue={UF_PADRAO} />
-              </div>
-            </div>
+            <CampoEndereco
+              id="endereco"
+              rotulo="Seu endereço"
+              valor={endereco}
+              perto={null}
+              aoDigitar={(t) => { setEndereco(t); setEnderecoPonto(null); }}
+              aoEscolher={(t, p) => { setEndereco(t); setEnderecoPonto(p); }}
+            />
 
             <div className="grid grid-cols-2 gap-2">
               <div>

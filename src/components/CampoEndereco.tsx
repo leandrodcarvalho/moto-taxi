@@ -11,10 +11,14 @@ const RAIO_PRIORIDADE = 20000;
 
 const limpar = (t: string) => t.replace(/, Brasil$/, "");
 
+/** Endereço salvo (ex.: o do cadastro do cliente), oferecido assim que o campo é tocado. */
+export type EnderecoSalvo = { rotulo: string; texto: string; ponto: Ponto | null };
+
 /**
  * Campo de endereço com sugestões do Google enquanto o cliente digita.
  * As sugestões ficam restritas ao Brasil e priorizam a região de `perto`
  * (posição do cliente) ou, sem ela, a cidade da central.
+ * Com `salvo`, o endereço cadastrado aparece como primeira opção ao tocar no campo.
  */
 export function CampoEndereco({
   id,
@@ -23,6 +27,8 @@ export function CampoEndereco({
   perto,
   aoDigitar,
   aoEscolher,
+  salvo,
+  obrigatorio = true,
 }: {
   id: string;
   rotulo: string;
@@ -30,6 +36,8 @@ export function CampoEndereco({
   perto: Ponto | null;
   aoDigitar: (texto: string) => void;
   aoEscolher: (texto: string, ponto: Ponto | null) => void;
+  salvo?: EnderecoSalvo | null;
+  obrigatorio?: boolean;
 }) {
   const [sugestoes, setSugestoes] = useState<Sugestao[]>([]);
   const [aberto, setAberto] = useState(false);
@@ -97,15 +105,33 @@ export function CampoEndereco({
     aoEscolher(s.texto, ponto);
   }
 
+  function escolherSalvo() {
+    if (!salvo) return;
+    digitado.current = null;
+    setAberto(false);
+    setSugestoes([]);
+    aoEscolher(salvo.texto, salvo.ponto);
+  }
+
+  // O endereço salvo aparece enquanto a pessoa ainda não digitou nada (ou quando o campo
+  // foi preenchido pelo mapa) e se ele ainda não é o texto do campo.
+  const oferecerSalvo =
+    !!salvo?.texto && valor.trim() !== salvo.texto && (valor.trim() === "" || valor !== digitado.current);
+  const opcoes: Array<{ tipo: "salvo" } | { tipo: "google"; s: Sugestao }> = [
+    ...(oferecerSalvo ? [{ tipo: "salvo" as const }] : []),
+    ...sugestoes.map((s) => ({ tipo: "google" as const, s })),
+  ];
+  const escolherOpcao = (o: (typeof opcoes)[number]) => (o.tipo === "salvo" ? escolherSalvo() : escolher(o.s));
+
   function teclas(e: React.KeyboardEvent<HTMLInputElement>) {
-    if (!aberto || sugestoes.length === 0) return;
-    if (e.key === "ArrowDown") { e.preventDefault(); setAtiva((i) => (i + 1) % sugestoes.length); }
-    else if (e.key === "ArrowUp") { e.preventDefault(); setAtiva((i) => (i <= 0 ? sugestoes.length - 1 : i - 1)); }
-    else if (e.key === "Enter" && ativa >= 0) { e.preventDefault(); escolher(sugestoes[ativa]); }
+    if (!aberto || opcoes.length === 0) return;
+    if (e.key === "ArrowDown") { e.preventDefault(); setAtiva((i) => (i + 1) % opcoes.length); }
+    else if (e.key === "ArrowUp") { e.preventDefault(); setAtiva((i) => (i <= 0 ? opcoes.length - 1 : i - 1)); }
+    else if (e.key === "Enter" && ativa >= 0 && opcoes[ativa]) { e.preventDefault(); escolherOpcao(opcoes[ativa]); }
     else if (e.key === "Escape") setAberto(false);
   }
 
-  const mostrar = aberto && sugestoes.length > 0;
+  const mostrar = aberto && opcoes.length > 0;
 
   return (
     <div className="relative">
@@ -113,7 +139,7 @@ export function CampoEndereco({
       <input
         id={id}
         className="campo"
-        required
+        required={obrigatorio}
         autoComplete="off"
         placeholder="Digite rua, número ou um local"
         value={valor}
@@ -122,7 +148,8 @@ export function CampoEndereco({
         aria-controls={`${id}-sugestoes`}
         aria-autocomplete="list"
         onChange={(e) => { digitado.current = e.target.value; aoDigitar(e.target.value); }}
-        onFocus={() => sugestoes.length > 0 && setAberto(true)}
+        onFocus={() => { setAtiva(-1); setAberto(true); }}
+        onClick={() => setAberto(true)}
         onBlur={() => setAberto(false)}
         onKeyDown={teclas}
       />
@@ -132,20 +159,31 @@ export function CampoEndereco({
           role="listbox"
           className="absolute z-20 mt-1 max-h-72 w-full overflow-auto rounded-lg border border-borda bg-white shadow-lg"
         >
-          {sugestoes.map((s, i) => (
+          {opcoes.map((o, i) => (
             <li
-              key={s.previsao.placeId}
+              key={o.tipo === "salvo" ? "salvo" : o.s.previsao.placeId}
               role="option"
               aria-selected={i === ativa}
               // mousedown (antes do blur do campo) para o toque não se perder
-              onMouseDown={(e) => { e.preventDefault(); escolher(s); }}
+              onMouseDown={(e) => { e.preventDefault(); escolherOpcao(o); }}
               className={`cursor-pointer px-3 py-2 ${i === ativa ? "bg-fundo" : "hover:bg-fundo"}`}
             >
-              <p className="font-semibold">📍 {s.principal}</p>
-              {s.detalhe && <p className="text-xs text-gray-600">{s.detalhe}</p>}
+              {o.tipo === "salvo" ? (
+                <>
+                  <p className="font-semibold">🏠 {salvo!.rotulo}</p>
+                  <p className="text-xs text-gray-600">{salvo!.texto}</p>
+                </>
+              ) : (
+                <>
+                  <p className="font-semibold">📍 {o.s.principal}</p>
+                  {o.s.detalhe && <p className="text-xs text-gray-600">{o.s.detalhe}</p>}
+                </>
+              )}
             </li>
           ))}
-          <li className="px-3 py-1 text-right text-[10px] text-gray-500" aria-hidden>powered by Google</li>
+          {sugestoes.length > 0 && (
+            <li className="px-3 py-1 text-right text-[10px] text-gray-500" aria-hidden>powered by Google</li>
+          )}
         </ul>
       )}
     </div>

@@ -3,6 +3,9 @@
 import { useCallback, useEffect, useState } from "react";
 import { data as formatarData } from "@/lib/datas";
 import { criarClienteNavegador } from "@/lib/supabase/client";
+import { CampoEndereco } from "@/components/CampoEndereco";
+import type { Ponto } from "@/lib/tipos";
+import { aoDigitarComMascara, mascararCPF, mascararTelefone } from "@/lib/mascaras";
 
 type Ficha = {
   perfil_id: string;
@@ -14,7 +17,7 @@ type Ficha = {
   ativo: boolean; disponivel: boolean;
   perfis: {
     nome_completo: string; telefone: string | null; data_nascimento: string | null;
-    rua: string | null; numero: string | null; bairro: string | null; cidade: string | null; uf: string | null;
+    endereco: string | null; endereco_lat: number | null; endereco_lng: number | null;
   } | null;
 };
 
@@ -32,7 +35,7 @@ function pendencias(m: Ficha): string[] {
   if (!m.cnh_numero || !m.cnh_validade) p.push("dados da CNH");
   if (m.cnh_validade && m.cnh_validade < new Date().toISOString().slice(0, 10)) p.push("CNH vencida");
   if (!m.moto_renavam) p.push("RENAVAM");
-  if (!m.perfis?.rua) p.push("endereço");
+  if (!m.perfis?.endereco) p.push("endereço");
   for (const [, coluna, rotulo] of DOCS) if (!m[coluna]) p.push(rotulo.toLowerCase());
   return p;
 }
@@ -45,7 +48,7 @@ export function MotoristasAdmin({ empresaId, novoInicial = false }: { empresaId:
   const carregar = useCallback(async () => {
     const { data } = await criarClienteNavegador()
       .from("motoristas")
-      .select("*, perfis(nome_completo, telefone, data_nascimento, rua, numero, bairro, cidade, uf)")
+      .select("*, perfis(nome_completo, telefone, data_nascimento, endereco, endereco_lat, endereco_lng)")
       .eq("empresa_id", empresaId);
     const l = (data ?? []) as unknown as Ficha[];
     l.sort((a, b) => (a.perfis?.nome_completo ?? "").localeCompare(b.perfis?.nome_completo ?? ""));
@@ -75,7 +78,7 @@ export function MotoristasAdmin({ empresaId, novoInicial = false }: { empresaId:
               <div>
                 <p className="text-lg font-bold">{m.perfis?.nome_completo}</p>
                 <p className="text-sm text-gray-600">
-                  {m.perfis?.telefone} · {m.marca} {m.modelo} {m.moto_ano ?? ""} · {m.cor} · {m.placa}
+                  {m.perfis?.telefone && mascararTelefone(m.perfis.telefone)} · {m.marca} {m.modelo} {m.moto_ano ?? ""} · {m.cor} · {m.placa}
                 </p>
                 {m.cnh_validade && (
                   <p className="text-sm text-gray-600">CNH {m.cnh_categoria ?? ""} válida até {formatarData(m.cnh_validade)}</p>
@@ -121,6 +124,10 @@ function FormMotorista({ ficha, aoSalvar }: { ficha?: Ficha; aoSalvar: () => voi
   const [enviando, setEnviando] = useState(false);
   const [links, setLinks] = useState<Record<string, string | null> | null>(null);
   const p = ficha?.perfis;
+  const [endereco, setEndereco] = useState(p?.endereco ?? "");
+  const [enderecoPonto, setEnderecoPonto] = useState<Ponto | null>(
+    p?.endereco_lat != null && p?.endereco_lng != null ? { lat: p.endereco_lat, lng: p.endereco_lng } : null,
+  );
 
   useEffect(() => {
     if (!ficha) return;
@@ -145,18 +152,29 @@ function FormMotorista({ ficha, aoSalvar }: { ficha?: Ficha; aoSalvar: () => voi
     <form onSubmit={enviar} className="grid gap-3 rounded-xl bg-fundo p-4 sm:grid-cols-2 lg:grid-cols-3">
       <p className={secao}>Dados pessoais</p>
       <Campo nome="nome" rotulo="Nome completo" valor={p?.nome_completo} obrigatorio />
-      {!ficha && <Campo nome="telefone" rotulo="Celular (login)" tipo="tel" obrigatorio />}
+      {!ficha && <Campo nome="telefone" rotulo="Celular (login)" tipo="tel" obrigatorio
+        inputMode="tel" placeholder="(14) 99999-9999" maxLength={15} onChange={aoDigitarComMascara(mascararTelefone)} />}
       {!ficha && <Campo nome="senha" rotulo="Senha inicial" tipo="password" obrigatorio minLength={6} />}
       <Campo nome="data_nascimento" rotulo="Data de nascimento" tipo="date" valor={p?.data_nascimento} />
-      <Campo nome="cpf" rotulo="CPF" valor={ficha?.cpf} inputMode="numeric" />
+      <Campo nome="cpf" rotulo="CPF" valor={ficha?.cpf ? mascararCPF(ficha.cpf) : ""} inputMode="numeric"
+        placeholder="000.000.000-00" maxLength={14} onChange={aoDigitarComMascara(mascararCPF)} />
       <Campo nome="rg" rotulo="RG" valor={ficha?.rg} />
 
       <p className={secao}>Endereço</p>
-      <Campo nome="rua" rotulo="Rua" valor={p?.rua} />
-      <Campo nome="numero" rotulo="Número" valor={p?.numero} />
-      <Campo nome="bairro" rotulo="Bairro" valor={p?.bairro} />
-      <Campo nome="cidade" rotulo="Cidade" valor={p?.cidade ?? "Avaré"} />
-      <Campo nome="uf" rotulo="UF" valor={p?.uf ?? "SP"} maxLength={2} />
+      <div className="sm:col-span-2 lg:col-span-3">
+        <CampoEndereco
+          id="f-endereco"
+          rotulo="Endereço"
+          valor={endereco}
+          perto={null}
+          obrigatorio={false}
+          aoDigitar={(t) => { setEndereco(t); setEnderecoPonto(null); }}
+          aoEscolher={(t, ponto) => { setEndereco(t); setEnderecoPonto(ponto); }}
+        />
+        <input type="hidden" name="endereco" value={endereco} />
+        <input type="hidden" name="endereco_lat" value={enderecoPonto?.lat ?? ""} />
+        <input type="hidden" name="endereco_lng" value={enderecoPonto?.lng ?? ""} />
+      </div>
 
       <p className={secao}>CNH</p>
       <Campo nome="cnh_numero" rotulo="Número da CNH" valor={ficha?.cnh_numero} inputMode="numeric" />
