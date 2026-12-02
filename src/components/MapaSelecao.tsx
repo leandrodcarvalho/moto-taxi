@@ -6,17 +6,31 @@ import type { Ponto } from "@/lib/tipos";
 
 type Alvo = "origem" | "destino";
 
+/** Endereço legível de um ponto (geocodificação reversa do Google). */
+async function enderecoDoPonto(g: typeof google.maps, ponto: Ponto): Promise<string | null> {
+  try {
+    const r = await new g.Geocoder().geocode({ location: ponto });
+    return r.results[0]?.formatted_address?.replace(/, Brasil$/, "") ?? null;
+  } catch {
+    return null;
+  }
+}
+
 /**
  * Mapa para o cliente marcar origem e destino com um toque.
+ * Os marcadores podem ser arrastados para ajustar o ponto.
  * O endereço do ponto marcado é preenchido pelo Geocoding do Google.
  */
 export function MapaSelecao({
   origem,
   destino,
+  perto,
   aoMarcar,
 }: {
   origem: Ponto | null;
   destino: Ponto | null;
+  /** Posição aproximada do cliente, para abrir o mapa na cidade dele. */
+  perto: Ponto | null;
   aoMarcar: (alvo: Alvo, ponto: Ponto, endereco: string | null) => void;
 }) {
   const div = useRef<HTMLDivElement>(null);
@@ -28,6 +42,8 @@ export function MapaSelecao({
   const [alvo, setAlvo] = useState<Alvo>("origem");
   const [erro, setErro] = useState<string | null>(null);
   alvoRef.current = alvo;
+  const pertoRef = useRef(perto);
+  pertoRef.current = perto;
 
   useEffect(() => {
     let vivo = true;
@@ -35,32 +51,30 @@ export function MapaSelecao({
       .then((g) => {
         if (!vivo || !div.current) return;
         mapa.current = new g.Map(div.current, {
-          center: CENTRO_PADRAO,
+          center: pertoRef.current ?? CENTRO_PADRAO,
           zoom: 14,
           disableDefaultUI: true,
           zoomControl: true,
           clickableIcons: false,
           gestureHandling: "greedy",
         });
-        const geocoder = new g.Geocoder();
         mapa.current.addListener("click", async (e: google.maps.MapMouseEvent) => {
           if (!e.latLng) return;
           const ponto = { lat: e.latLng.lat(), lng: e.latLng.lng() };
           const atual = alvoRef.current;
-          let endereco: string | null = null;
-          try {
-            const r = await geocoder.geocode({ location: ponto });
-            endereco = r.results[0]?.formatted_address?.replace(/, Brasil$/, "") ?? null;
-          } catch {
-            endereco = null;
-          }
-          aoMarcarRef.current(atual, ponto, endereco);
+          aoMarcarRef.current(atual, ponto, await enderecoDoPonto(g, ponto));
           if (atual === "origem") setAlvo("destino");
         });
       })
       .catch((e: Error) => setErro(e.message));
     return () => { vivo = false; };
   }, []);
+
+  // Quando a localização do cliente chega, leva o mapa até a cidade dele (se nada foi marcado ainda).
+  useEffect(() => {
+    if (perto && mapa.current && !origem && !destino) mapa.current.panTo(perto);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [perto]);
 
   // Mantém os marcadores em sincronia com os pontos escolhidos.
   useEffect(() => {
@@ -78,6 +92,15 @@ export function MapaSelecao({
           position: p,
           label: { text: a === "origem" ? "A" : "B", color: a === "origem" ? "#0a0f0a" : "#ffffff", fontWeight: "800" },
           icon: iconeLetra(g, a === "origem" ? "#8ee000" : "#0b5d1e"),
+          draggable: true,
+          title: a === "origem" ? "Arraste para ajustar a saída" : "Arraste para ajustar o destino",
+        });
+        const marcador = marcadores.current[a]!;
+        marcador.addListener("dragend", async () => {
+          const pos = marcador.getPosition();
+          if (!pos) return;
+          const ponto = { lat: pos.lat(), lng: pos.lng() };
+          aoMarcarRef.current(a, ponto, await enderecoDoPonto(g, ponto));
         });
       }
     });
@@ -99,9 +122,7 @@ export function MapaSelecao({
         const ponto = { lat: pos.coords.latitude, lng: pos.coords.longitude };
         let endereco: string | null = null;
         try {
-          const g = await carregarGoogleMaps();
-          const r = await new g.Geocoder().geocode({ location: ponto });
-          endereco = r.results[0]?.formatted_address?.replace(/, Brasil$/, "") ?? null;
+          endereco = await enderecoDoPonto(await carregarGoogleMaps(), ponto);
         } catch { /* mantém só a coordenada */ }
         aoMarcarRef.current("origem", ponto, endereco);
         setAlvo("destino");
@@ -125,7 +146,7 @@ export function MapaSelecao({
         </button>
       </div>
       <div ref={div} className="h-64 w-full overflow-hidden rounded-xl border border-borda bg-fundo" />
-      <p className="text-xs text-gray-600">Toque no mapa para marcar {alvo === "origem" ? "de onde você sai" : "para onde vai"}.</p>
+      <p className="text-xs text-gray-600">Toque no mapa para marcar {alvo === "origem" ? "de onde você sai" : "para onde vai"}. Arraste os marcadores A e B para ajustar.</p>
       {erro && <p className="text-sm text-red-700">{erro}</p>}
     </div>
   );
