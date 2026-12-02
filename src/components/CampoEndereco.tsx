@@ -19,6 +19,8 @@ export type EnderecoSalvo = { rotulo: string; texto: string; ponto: Ponto | null
  * As sugestões ficam restritas ao Brasil e priorizam a região de `perto`
  * (posição do cliente) ou, sem ela, a cidade da central.
  * Com `salvo`, o endereço cadastrado aparece como primeira opção ao tocar no campo.
+ * Com `exigirEscolha`, o formulário só é enviado se o endereço foi escolhido na lista
+ * (digitar à mão ou mudar o texto depois de escolher bloqueia o envio).
  */
 export function CampoEndereco({
   id,
@@ -29,6 +31,7 @@ export function CampoEndereco({
   aoEscolher,
   salvo,
   obrigatorio = true,
+  exigirEscolha = false,
 }: {
   id: string;
   rotulo: string;
@@ -38,6 +41,7 @@ export function CampoEndereco({
   aoEscolher: (texto: string, ponto: Ponto | null) => void;
   salvo?: EnderecoSalvo | null;
   obrigatorio?: boolean;
+  exigirEscolha?: boolean;
 }) {
   const [sugestoes, setSugestoes] = useState<Sugestao[]>([]);
   const [aberto, setAberto] = useState(false);
@@ -46,6 +50,16 @@ export function CampoEndereco({
   const digitado = useRef<string | null>(null);
   const sessao = useRef<google.maps.places.AutocompleteSessionToken | null>(null);
   const consulta = useRef(0);
+  const campo = useRef<HTMLInputElement>(null);
+  /** Texto que veio de uma escolha na lista (o valor inicial, já salvo, também vale). */
+  const [confirmado, setConfirmado] = useState(valor);
+  /** Se o Google não responder, não dá para exigir a escolha: o campo volta a aceitar texto. */
+  const [semSugestoes, setSemSugestoes] = useState(!CHAVE_MAPS_NAVEGADOR);
+  const pendente = exigirEscolha && !semSugestoes && valor.trim() !== "" && valor !== confirmado;
+
+  useEffect(() => {
+    campo.current?.setCustomValidity(pendente ? "Escolha o endereço na lista de sugestões." : "");
+  }, [pendente]);
 
   useEffect(() => {
     if (!CHAVE_MAPS_NAVEGADOR) return;
@@ -86,6 +100,7 @@ export function CampoEndereco({
       } catch (e) {
         console.warn("Sugestões de endereço indisponíveis:", (e as Error).message);
         setSugestoes([]);
+        setSemSugestoes(true);
       }
     }, 250);
     return () => clearTimeout(t);
@@ -102,6 +117,7 @@ export function CampoEndereco({
       if (lugar.location) ponto = { lat: lugar.location.lat(), lng: lugar.location.lng() };
     } catch { /* fica só o texto; o servidor calcula pelo endereço */ }
     sessao.current = null; // a sessão termina ao escolher um endereço
+    setConfirmado(s.texto);
     aoEscolher(s.texto, ponto);
   }
 
@@ -110,6 +126,7 @@ export function CampoEndereco({
     digitado.current = null;
     setAberto(false);
     setSugestoes([]);
+    setConfirmado(salvo.texto);
     aoEscolher(salvo.texto, salvo.ponto);
   }
 
@@ -137,6 +154,7 @@ export function CampoEndereco({
     <div className="relative">
       <label className="rotulo" htmlFor={id}>{rotulo}</label>
       <input
+        ref={campo}
         id={id}
         className="campo"
         required={obrigatorio}
@@ -147,12 +165,19 @@ export function CampoEndereco({
         aria-expanded={mostrar}
         aria-controls={`${id}-sugestoes`}
         aria-autocomplete="list"
+        aria-invalid={pendente || undefined}
+        aria-describedby={pendente ? `${id}-aviso` : undefined}
         onChange={(e) => { digitado.current = e.target.value; aoDigitar(e.target.value); }}
         onFocus={() => { setAtiva(-1); setAberto(true); }}
         onClick={() => setAberto(true)}
         onBlur={() => setAberto(false)}
         onKeyDown={teclas}
       />
+      {pendente && !mostrar && (
+        <p id={`${id}-aviso`} className="mt-1 text-sm font-semibold text-amber-700">
+          Toque em um endereço da lista de sugestões para confirmar.
+        </p>
+      )}
       {mostrar && (
         <ul
           id={`${id}-sugestoes`}

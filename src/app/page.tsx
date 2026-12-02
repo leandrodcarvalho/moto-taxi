@@ -27,6 +27,9 @@ export default async function Inicio() {
           <Link href="/entrar" className="botao-contorno-claro w-full">
             Já tenho conta
           </Link>
+          <Link href="/quero-ser-motorista" className="block py-1 text-center font-bold text-limao underline underline-offset-4">
+            🏍️ Sou motorista / Quero ser motorista
+          </Link>
           <InstalarApp />
           <p className="pt-4 text-center text-sm opacity-80">
             Avaré/SP · Segunda a domingo, das 06h às 23h
