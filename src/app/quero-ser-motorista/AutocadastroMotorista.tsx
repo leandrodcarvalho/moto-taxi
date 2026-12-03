@@ -52,8 +52,7 @@ export function AutocadastroMotorista({
 
     if (logado) {
       setEnviando(true);
-      await enviarFicha(f);
-      setEnviando(false);
+      if (!(await enviarFicha(f))) setEnviando(false);
       return;
     }
 
@@ -96,8 +95,8 @@ export function AutocadastroMotorista({
           : await supabase.auth.verifyOtp({ email: contato.trim(), token: codigo, type: "email" });
       if (error) { setEnviando(false); return setErro("Código inválido ou expirado."); }
     }
-    await enviarFicha(fichaPronta.current);
-    setEnviando(false);
+    // O botão só volta a funcionar se der erro; no sucesso a tela muda para "Ficha enviada!".
+    if (!(await enviarFicha(fichaPronta.current))) setEnviando(false);
   }
 
   if (etapa === "enviado") {

@@ -72,9 +72,12 @@ export default function Cadastro() {
       canal === "celular"
         ? await supabase.auth.verifyOtp({ phone: normalizarCelular(contato), token: codigo, type: "sms" })
         : await supabase.auth.verifyOtp({ email: contato.trim(), token: codigo, type: "email" });
-    setEnviando(false);
 
-    if (error) return setErro("Código inválido ou expirado.");
+    // O botão só volta a funcionar se der erro; no sucesso ele fica travado até a próxima tela abrir.
+    if (error) {
+      setEnviando(false);
+      return setErro("Código inválido ou expirado.");
+    }
     router.replace("/solicitar");
   }
 
@@ -177,7 +180,7 @@ export default function Cadastro() {
             />
             {erro && <p className="text-sm font-semibold text-red-700">{erro}</p>}
             <button className="botao-destaque w-full" disabled={enviando || codigo.length < 6}>
-              Confirmar
+              {enviando ? "Confirmando..." : "Confirmar"}
             </button>
             <button type="button" className="w-full text-sm underline" onClick={() => setEtapa("dados")}>
               Voltar e corrigir dados
