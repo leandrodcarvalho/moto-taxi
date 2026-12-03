@@ -70,7 +70,8 @@ export function PainelAdmin({
     const { data } = await supabase
       .from("motoristas")
       .select("perfil_id, marca, modelo, cor, placa, ativo, saldo, perfis(nome_completo, telefone)")
-      .eq("empresa_id", empresaId);
+      .eq("empresa_id", empresaId)
+      .eq("situacao", "aprovado");
     setMotoristas((data ?? []) as unknown as MotoristaLista[]);
   }, [supabase, empresaId]);
 

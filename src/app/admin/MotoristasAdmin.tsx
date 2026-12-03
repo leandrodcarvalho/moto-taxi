@@ -3,30 +3,17 @@
 import { useCallback, useEffect, useState } from "react";
 import { data as formatarData } from "@/lib/datas";
 import { criarClienteNavegador } from "@/lib/supabase/client";
-import { CampoEndereco } from "@/components/CampoEndereco";
-import type { Ponto } from "@/lib/tipos";
-import { aoDigitarComMascara, mascararCPF, mascararTelefone } from "@/lib/mascaras";
+import { CamposFichaMotorista, DOCS, type DadosFicha } from "@/components/FichaMotorista";
+import { aoDigitarComMascara, mascararTelefone } from "@/lib/mascaras";
 
-type Ficha = {
+type Situacao = "pendente" | "aprovado" | "recusado";
+
+type Ficha = DadosFicha & {
   perfil_id: string;
-  marca: string; modelo: string; cor: string; placa: string;
-  moto_ano: number | null; moto_renavam: string | null;
-  cpf: string | null; rg: string | null;
-  cnh_numero: string | null; cnh_categoria: string | null; cnh_validade: string | null;
-  foto_path: string | null; cnh_path: string | null; crlv_path: string | null; comprovante_path: string | null;
   ativo: boolean; disponivel: boolean;
-  perfis: {
-    nome_completo: string; telefone: string | null; data_nascimento: string | null;
-    endereco: string | null; endereco_lat: number | null; endereco_lng: number | null;
-  } | null;
+  situacao: Situacao; motivo_recusa: string | null; cadastrado_em: string | null;
+  perfis: (NonNullable<DadosFicha["perfis"]> & { telefone: string | null; email: string | null }) | null;
 };
-
-const DOCS = [
-  ["foto", "foto_path", "Foto"],
-  ["cnh", "cnh_path", "CNH"],
-  ["crlv", "crlv_path", "Documento da moto (CRLV)"],
-  ["comprovante", "comprovante_path", "Comprovante de residência"],
-] as const;
 
 /** O que ainda falta no cadastro completo do motorista. */
 function pendencias(m: Ficha): string[] {
@@ -48,7 +35,7 @@ export function MotoristasAdmin({ empresaId, novoInicial = false }: { empresaId:
   const carregar = useCallback(async () => {
     const { data } = await criarClienteNavegador()
       .from("motoristas")
-      .select("*, perfis(nome_completo, telefone, data_nascimento, endereco, endereco_lat, endereco_lng)")
+      .select("*, perfis(nome_completo, telefone, email, data_nascimento, endereco, endereco_lat, endereco_lng)")
       .eq("empresa_id", empresaId);
     const l = (data ?? []) as unknown as Ficha[];
     l.sort((a, b) => (a.perfis?.nome_completo ?? "").localeCompare(b.perfis?.nome_completo ?? ""));
@@ -56,6 +43,12 @@ export function MotoristasAdmin({ empresaId, novoInicial = false }: { empresaId:
   }, [empresaId]);
 
   useEffect(() => { carregar(); }, [carregar]);
+
+  const pendentes = lista
+    .filter((m) => m.situacao === "pendente")
+    .sort((a, b) => (a.cadastrado_em ?? "").localeCompare(b.cadastrado_em ?? ""));
+  const aprovados = lista.filter((m) => (m.situacao ?? "aprovado") === "aprovado");
+  const recusados = lista.filter((m) => m.situacao === "recusado");
 
   return (
     <div className="space-y-4">
@@ -70,7 +63,22 @@ export function MotoristasAdmin({ empresaId, novoInicial = false }: { empresaId:
         <FormMotorista aoSalvar={() => { setEditando(null); carregar(); }} />
       )}
 
-      {lista.map((m) => {
+      {pendentes.length > 0 && (
+        <section className="space-y-3 rounded-2xl border-2 border-amarelo bg-amarelo/10 p-4">
+          <h3 className="titulo-marca text-2xl text-verde-escuro">
+            Aguardando aprovação ({pendentes.length})
+          </h3>
+          <p className="text-sm text-gray-700">
+            Estes motoristas se cadastraram pelo app. Confira a ficha e os documentos antes de aprovar.
+            Enquanto não forem aprovados, não recebem corridas nem entram como motorista.
+          </p>
+          {pendentes.map((m) => (
+            <CartaoPendente key={m.perfil_id} m={m} aoMudar={carregar} />
+          ))}
+        </section>
+      )}
+
+      {aprovados.map((m) => {
         const pend = pendencias(m);
         return (
           <article key={m.perfil_id} className={`cartao space-y-2 ${m.ativo ? "" : "opacity-70"}`}>
@@ -102,19 +110,100 @@ export function MotoristasAdmin({ empresaId, novoInicial = false }: { empresaId:
           </article>
         );
       })}
-      {lista.length === 0 && <p className="cartao text-center text-gray-600">Nenhum motorista cadastrado.</p>}
+      {aprovados.length === 0 && <p className="cartao text-center text-gray-600">Nenhum motorista cadastrado.</p>}
+
+      {recusados.length > 0 && (
+        <details className="cartao">
+          <summary className="cursor-pointer font-bold">Cadastros recusados ({recusados.length})</summary>
+          <ul className="mt-3 space-y-3">
+            {recusados.map((m) => (
+              <li key={m.perfil_id} className="space-y-1 border-t border-borda pt-3">
+                <p className="font-bold">{m.perfis?.nome_completo}</p>
+                <p className="text-sm text-gray-600">
+                  {m.perfis?.telefone ? mascararTelefone(m.perfis.telefone) : m.perfis?.email} · {m.marca} {m.modelo} · {m.placa}
+                </p>
+                {m.motivo_recusa && <p className="text-sm">Motivo: {m.motivo_recusa}</p>}
+                <BotoesAnalise id={m.perfil_id} aoMudar={carregar} soAprovar />
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
     </div>
   );
 }
 
-function Campo({ nome, rotulo, valor, tipo = "text", obrigatorio, ...resto }: {
-  nome: string; rotulo: string; valor?: string | number | null; tipo?: string; obrigatorio?: boolean;
-} & React.InputHTMLAttributes<HTMLInputElement>) {
+/** Cartão de um motorista que se cadastrou pelo app e espera a central. */
+function CartaoPendente({ m, aoMudar }: { m: Ficha; aoMudar: () => void }) {
+  const [aberto, setAberto] = useState(false);
+  const pend = pendencias(m);
   return (
-    <div>
-      <label className="rotulo" htmlFor={`f-${nome}`}>{rotulo}{obrigatorio && " *"}</label>
-      <input id={`f-${nome}`} name={nome} type={tipo} className="campo" required={obrigatorio}
-        defaultValue={valor ?? ""} {...resto} />
+    <article className="cartao space-y-2">
+      <div>
+        <p className="text-lg font-bold">{m.perfis?.nome_completo}</p>
+        <p className="text-sm text-gray-600">
+          {m.perfis?.telefone ? mascararTelefone(m.perfis.telefone) : m.perfis?.email} · {m.marca} {m.modelo} {m.moto_ano ?? ""} · {m.cor} · {m.placa}
+        </p>
+        {m.cadastrado_em && <p className="text-xs text-gray-500">Enviado em {formatarData(m.cadastrado_em.slice(0, 10))}</p>}
+        {pend.length > 0 && (
+          <p className="mt-1 inline-block rounded-full bg-amarelo px-2 py-0.5 text-xs font-bold">Falta: {pend.join(", ")}</p>
+        )}
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <button className="botao-contorno px-3 py-1.5 text-sm" onClick={() => setAberto(!aberto)}>
+          {aberto ? "Fechar ficha" : "Ver ficha e documentos"}
+        </button>
+      </div>
+      {aberto && <FormMotorista ficha={m} aoSalvar={() => { setAberto(false); aoMudar(); }} />}
+      <BotoesAnalise id={m.perfil_id} aoMudar={aoMudar} />
+    </article>
+  );
+}
+
+/** Aprovar ou recusar o cadastro feito pelo próprio motorista. */
+function BotoesAnalise({ id, aoMudar, soAprovar = false }: { id: string; aoMudar: () => void; soAprovar?: boolean }) {
+  const [recusando, setRecusando] = useState(false);
+  const [motivo, setMotivo] = useState("");
+  const [enviando, setEnviando] = useState(false);
+  const [erro, setErro] = useState<string | null>(null);
+
+  async function decidir(acao: "aprovar" | "recusar") {
+    if (acao === "aprovar" && !confirm("Aprovar este motorista? Ele passa a poder entrar no app e receber corridas.")) return;
+    setErro(null);
+    setEnviando(true);
+    const r = await fetch(`/api/admin/motoristas/${id}/situacao`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ acao, motivo: motivo.trim() || null }),
+    });
+    setEnviando(false);
+    if (!r.ok) return setErro((await r.json().catch(() => ({}))).erro ?? "Não foi possível salvar");
+    aoMudar();
+  }
+
+  return (
+    <div className="space-y-2">
+      <div className="flex flex-wrap gap-2">
+        <button className="botao px-3 py-1.5 text-sm" disabled={enviando} onClick={() => decidir("aprovar")}>
+          ✓ Aprovar
+        </button>
+        {!soAprovar && (
+          <button className="botao-contorno px-3 py-1.5 text-sm" disabled={enviando} onClick={() => setRecusando(!recusando)}>
+            ✕ Recusar
+          </button>
+        )}
+      </div>
+      {recusando && (
+        <div className="space-y-2 rounded-lg bg-fundo p-3">
+          <label className="rotulo" htmlFor={`motivo-${id}`}>Motivo da recusa (o motorista vai ver)</label>
+          <input id={`motivo-${id}`} className="campo" value={motivo} onChange={(e) => setMotivo(e.target.value)}
+            placeholder="Ex.: CNH vencida, foto ilegível..." />
+          <button className="botao px-3 py-1.5 text-sm" disabled={enviando} onClick={() => decidir("recusar")}>
+            Confirmar recusa
+          </button>
+        </div>
+      )}
+      {erro && <p className="text-sm text-red-700">{erro}</p>}
     </div>
   );
 }
@@ -123,11 +212,6 @@ function FormMotorista({ ficha, aoSalvar }: { ficha?: Ficha; aoSalvar: () => voi
   const [erro, setErro] = useState<string | null>(null);
   const [enviando, setEnviando] = useState(false);
   const [links, setLinks] = useState<Record<string, string | null> | null>(null);
-  const p = ficha?.perfis;
-  const [endereco, setEndereco] = useState(p?.endereco ?? "");
-  const [enderecoPonto, setEnderecoPonto] = useState<Ponto | null>(
-    p?.endereco_lat != null && p?.endereco_lng != null ? { lat: p.endereco_lat, lng: p.endereco_lng } : null,
-  );
 
   useEffect(() => {
     if (!ficha) return;
@@ -147,66 +231,27 @@ function FormMotorista({ ficha, aoSalvar }: { ficha?: Ficha; aoSalvar: () => voi
     aoSalvar();
   }
 
-  const secao = "titulo-marca mt-2 text-xl text-verde-escuro sm:col-span-2 lg:col-span-3";
   return (
     <form onSubmit={enviar} className="grid gap-3 rounded-xl bg-fundo p-4 sm:grid-cols-2 lg:grid-cols-3">
-      <p className={secao}>Dados pessoais</p>
-      <Campo nome="nome" rotulo="Nome completo" valor={p?.nome_completo} obrigatorio />
-      {!ficha && <Campo nome="telefone" rotulo="Celular (login)" tipo="tel" obrigatorio
-        inputMode="tel" placeholder="(14) 99999-9999" maxLength={15} onChange={aoDigitarComMascara(mascararTelefone)} />}
-      {!ficha && <Campo nome="senha" rotulo="Senha inicial" tipo="password" obrigatorio minLength={6} />}
-      <Campo nome="data_nascimento" rotulo="Data de nascimento" tipo="date" valor={p?.data_nascimento} />
-      <Campo nome="cpf" rotulo="CPF" valor={ficha?.cpf ? mascararCPF(ficha.cpf) : ""} inputMode="numeric"
-        placeholder="000.000.000-00" maxLength={14} onChange={aoDigitarComMascara(mascararCPF)} />
-      <Campo nome="rg" rotulo="RG" valor={ficha?.rg} />
+      <CamposFichaMotorista
+        ficha={ficha}
+        links={links}
+        conta={!ficha && (
+          <>
+            <div>
+              <label className="rotulo" htmlFor="f-telefone">Celular (login) *</label>
+              <input id="f-telefone" name="telefone" type="tel" className="campo" required inputMode="tel"
+                placeholder="(14) 99999-9999" maxLength={15} onChange={aoDigitarComMascara(mascararTelefone)} />
+            </div>
+            <div>
+              <label className="rotulo" htmlFor="f-senha">Senha inicial *</label>
+              <input id="f-senha" name="senha" type="password" className="campo" required minLength={6} />
+            </div>
+          </>
+        )}
+      />
 
-      <p className={secao}>Endereço</p>
-      <div className="sm:col-span-2 lg:col-span-3">
-        <CampoEndereco
-          id="f-endereco"
-          rotulo="Endereço"
-          valor={endereco}
-          perto={null}
-          obrigatorio={false}
-          aoDigitar={(t) => { setEndereco(t); setEnderecoPonto(null); }}
-          aoEscolher={(t, ponto) => { setEndereco(t); setEnderecoPonto(ponto); }}
-        />
-        <input type="hidden" name="endereco" value={endereco} />
-        <input type="hidden" name="endereco_lat" value={enderecoPonto?.lat ?? ""} />
-        <input type="hidden" name="endereco_lng" value={enderecoPonto?.lng ?? ""} />
-      </div>
-
-      <p className={secao}>CNH</p>
-      <Campo nome="cnh_numero" rotulo="Número da CNH" valor={ficha?.cnh_numero} inputMode="numeric" />
-      <Campo nome="cnh_categoria" rotulo="Categoria" valor={ficha?.cnh_categoria} placeholder="A" />
-      <Campo nome="cnh_validade" rotulo="Validade" tipo="date" valor={ficha?.cnh_validade} />
-
-      <p className={secao}>Moto</p>
-      <Campo nome="marca" rotulo="Marca" valor={ficha?.marca} obrigatorio />
-      <Campo nome="modelo" rotulo="Modelo" valor={ficha?.modelo} obrigatorio />
-      <Campo nome="moto_ano" rotulo="Ano" tipo="number" valor={ficha?.moto_ano} min={1980} max={2100} />
-      <Campo nome="cor" rotulo="Cor" valor={ficha?.cor} obrigatorio />
-      <Campo nome="placa" rotulo="Placa" valor={ficha?.placa} obrigatorio />
-      <Campo nome="moto_renavam" rotulo="RENAVAM" valor={ficha?.moto_renavam} inputMode="numeric" />
-
-      <p className={secao}>Documentos (imagem ou PDF, até 8 MB)</p>
-      {DOCS.map(([nome, coluna, rotulo]) => (
-        <div key={nome}>
-          <label className="rotulo" htmlFor={`f-${nome}`}>{rotulo}</label>
-          <input id={`f-${nome}`} name={nome} type="file" accept="image/*,application/pdf"
-            capture={nome === "foto" ? "user" : undefined} className="block w-full text-sm" />
-          {ficha?.[coluna] && (
-            <p className="mt-1 text-xs">
-              {links?.[nome]
-                ? <a href={links[nome]!} target="_blank" rel="noreferrer" className="font-bold text-verde underline">Ver arquivo enviado</a>
-                : "Arquivo enviado"}
-              {" · enviar outro substitui"}
-            </p>
-          )}
-        </div>
-      ))}
-
-      {ficha && (
+      {ficha && (ficha.situacao ?? "aprovado") === "aprovado" && (
         <label className="flex items-center gap-2 text-sm sm:col-span-2 lg:col-span-3">
           <input type="hidden" name="ativo" value="false" />
           <input type="checkbox" name="ativo" value="true" defaultChecked={ficha.ativo} />

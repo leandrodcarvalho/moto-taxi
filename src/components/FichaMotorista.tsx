@@ -1,0 +1,128 @@
+"use client";
+
+import { useState } from "react";
+import { CampoEndereco } from "@/components/CampoEndereco";
+import { aoDigitarComMascara, mascararCPF } from "@/lib/mascaras";
+import type { Ponto } from "@/lib/tipos";
+
+/** Dados da ficha já salva (para editar). */
+export type DadosFicha = {
+  marca: string; modelo: string; cor: string; placa: string;
+  moto_ano: number | null; moto_renavam: string | null;
+  cpf: string | null; rg: string | null;
+  cnh_numero: string | null; cnh_categoria: string | null; cnh_validade: string | null;
+  foto_path: string | null; cnh_path: string | null; crlv_path: string | null; comprovante_path: string | null;
+  perfis: {
+    nome_completo: string; data_nascimento: string | null;
+    endereco: string | null; endereco_lat: number | null; endereco_lng: number | null;
+  } | null;
+};
+
+export const DOCS = [
+  ["foto", "foto_path", "Foto"],
+  ["cnh", "cnh_path", "CNH"],
+  ["crlv", "crlv_path", "Documento da moto (CRLV)"],
+  ["comprovante", "comprovante_path", "Comprovante de residência"],
+] as const;
+
+function Campo({ nome, rotulo, valor, tipo = "text", obrigatorio, ...resto }: {
+  nome: string; rotulo: string; valor?: string | number | null; tipo?: string; obrigatorio?: boolean;
+} & React.InputHTMLAttributes<HTMLInputElement>) {
+  return (
+    <div>
+      <label className="rotulo" htmlFor={`f-${nome}`}>{rotulo}{obrigatorio && " *"}</label>
+      <input id={`f-${nome}`} name={nome} type={tipo} className="campo" required={obrigatorio}
+        defaultValue={valor ?? ""} {...resto} />
+    </div>
+  );
+}
+
+/**
+ * Campos da ficha do motorista (dados pessoais, endereço, CNH, moto e documentos).
+ * É a mesma ficha no cadastro feito pela central e no autocadastro do motorista.
+ * `completa` torna todos os campos e documentos obrigatórios (autocadastro).
+ * `conta` aparece logo depois do nome (celular, senha etc.).
+ */
+export function CamposFichaMotorista({
+  ficha,
+  links,
+  completa = false,
+  conta,
+}: {
+  ficha?: DadosFicha;
+  links?: Record<string, string | null> | null;
+  completa?: boolean;
+  conta?: React.ReactNode;
+}) {
+  const p = ficha?.perfis;
+  const [endereco, setEndereco] = useState(p?.endereco ?? "");
+  const [enderecoPonto, setEnderecoPonto] = useState<Ponto | null>(
+    p?.endereco_lat != null && p?.endereco_lng != null ? { lat: p.endereco_lat, lng: p.endereco_lng } : null,
+  );
+  const ob = completa;
+
+  const secao = "titulo-marca mt-2 text-xl text-verde-escuro sm:col-span-2 lg:col-span-3";
+  return (
+    <>
+      <p className={secao}>Dados pessoais</p>
+      <Campo nome="nome" rotulo="Nome completo" valor={p?.nome_completo} obrigatorio autoComplete="name" />
+      {conta}
+      <Campo nome="data_nascimento" rotulo="Data de nascimento" tipo="date" valor={p?.data_nascimento} obrigatorio={ob} />
+      <Campo nome="cpf" rotulo="CPF" valor={ficha?.cpf ? mascararCPF(ficha.cpf) : ""} inputMode="numeric"
+        placeholder="000.000.000-00" maxLength={14} minLength={ob ? 14 : undefined} obrigatorio={ob}
+        onChange={aoDigitarComMascara(mascararCPF)} />
+      <Campo nome="rg" rotulo="RG" valor={ficha?.rg} obrigatorio={ob} />
+
+      <p className={secao}>Endereço</p>
+      <div className="sm:col-span-2 lg:col-span-3">
+        <CampoEndereco
+          id="f-endereco"
+          rotulo={ob ? "Endereço *" : "Endereço"}
+          valor={endereco}
+          perto={null}
+          obrigatorio={ob}
+          exigirEscolha
+          aoDigitar={(t) => { setEndereco(t); setEnderecoPonto(null); }}
+          aoEscolher={(t, ponto) => { setEndereco(t); setEnderecoPonto(ponto); }}
+        />
+        <input type="hidden" name="endereco" value={endereco} />
+        <input type="hidden" name="endereco_lat" value={enderecoPonto?.lat ?? ""} />
+        <input type="hidden" name="endereco_lng" value={enderecoPonto?.lng ?? ""} />
+      </div>
+
+      <p className={secao}>CNH</p>
+      <Campo nome="cnh_numero" rotulo="Número da CNH" valor={ficha?.cnh_numero} inputMode="numeric" obrigatorio={ob} />
+      <Campo nome="cnh_categoria" rotulo="Categoria" valor={ficha?.cnh_categoria} placeholder="A" obrigatorio={ob} />
+      <Campo nome="cnh_validade" rotulo="Validade" tipo="date" valor={ficha?.cnh_validade} obrigatorio={ob} />
+
+      <p className={secao}>Moto</p>
+      <Campo nome="marca" rotulo="Marca" valor={ficha?.marca} obrigatorio />
+      <Campo nome="modelo" rotulo="Modelo" valor={ficha?.modelo} obrigatorio />
+      <Campo nome="moto_ano" rotulo="Ano" tipo="number" valor={ficha?.moto_ano} min={1980} max={2100} obrigatorio={ob} />
+      <Campo nome="cor" rotulo="Cor" valor={ficha?.cor} obrigatorio />
+      <Campo nome="placa" rotulo="Placa" valor={ficha?.placa} obrigatorio />
+      <Campo nome="moto_renavam" rotulo="RENAVAM" valor={ficha?.moto_renavam} inputMode="numeric" obrigatorio={ob} />
+
+      <p className={secao}>Documentos (imagem ou PDF, até 8 MB)</p>
+      {DOCS.map(([nome, coluna, rotulo]) => {
+        const jaEnviado = !!ficha?.[coluna];
+        return (
+          <div key={nome}>
+            <label className="rotulo" htmlFor={`f-${nome}`}>{rotulo}{ob && !jaEnviado && " *"}</label>
+            <input id={`f-${nome}`} name={nome} type="file" accept="image/*,application/pdf"
+              required={ob && !jaEnviado}
+              capture={nome === "foto" ? "user" : undefined} className="block w-full text-sm" />
+            {jaEnviado && (
+              <p className="mt-1 text-xs">
+                {links?.[nome]
+                  ? <a href={links[nome]!} target="_blank" rel="noreferrer" className="font-bold text-verde underline">Ver arquivo enviado</a>
+                  : "Arquivo enviado"}
+                {" · enviar outro substitui"}
+              </p>
+            )}
+          </div>
+        );
+      })}
+    </>
+  );
+}

@@ -28,7 +28,8 @@ export function SaldoMotoristas({ empresaId, config }: { empresaId: string; conf
     const { data } = await supabase
       .from("motoristas")
       .select("perfil_id, modelo, placa, ativo, saldo, perfis(nome_completo, telefone)")
-      .eq("empresa_id", empresaId);
+      .eq("empresa_id", empresaId)
+      .eq("situacao", "aprovado");
     const lista = (data ?? []) as unknown as Linha[];
     lista.sort((a, b) => (a.perfis?.nome_completo ?? "").localeCompare(b.perfis?.nome_completo ?? ""));
     setLinhas(lista);

@@ -23,7 +23,7 @@ export function ContratoAdmin({ empresaId, config, aoSalvar }: { empresaId: stri
       .select("id, motorista_id, versao, aceito_em, ip, user_agent, perfis(nome_completo)")
       .eq("empresa_id", empresaId).order("aceito_em", { ascending: false }).limit(300)
       .then(({ data }) => setAceites((data ?? []) as unknown as Aceite[]));
-    supabase.from("motoristas").select("perfil_id, ativo, perfis(nome_completo)").eq("empresa_id", empresaId)
+    supabase.from("motoristas").select("perfil_id, ativo, perfis(nome_completo)").eq("empresa_id", empresaId).eq("situacao", "aprovado")
       .then(({ data }) => setMotoristas(((data ?? []) as unknown as { perfil_id: string; ativo: boolean; perfis: { nome_completo: string } | null }[])
         .filter((m) => m.ativo).map((m) => ({ perfil_id: m.perfil_id, nome: m.perfis?.nome_completo ?? "" }))));
   }, [supabase, empresaId, config.contrato_versao]);

@@ -136,6 +136,7 @@ export default function Cadastro() {
               perto={null}
               aoDigitar={(t) => { setEndereco(t); setEnderecoPonto(null); }}
               aoEscolher={(t, p) => { setEndereco(t); setEnderecoPonto(p); }}
+              exigirEscolha
             />
 
             <div className="grid grid-cols-2 gap-2">
