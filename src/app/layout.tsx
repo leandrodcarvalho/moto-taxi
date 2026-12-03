@@ -27,7 +27,16 @@ export const viewport: Viewport = { themeColor: "#0b5d1e" };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="pt-BR">
+    <html lang="pt-BR" suppressHydrationWarning>
+      <head>
+        {/* Dentro do app da loja (Capacitor), marca a página para ajustar as margens do celular. */}
+        <script
+          dangerouslySetInnerHTML={{
+            __html:
+              "if(/MillenioApp/.test(navigator.userAgent))document.documentElement.classList.add('app-nativo')",
+          }}
+        />
+      </head>
       <body className={`${inter.variable} ${barlow.variable} antialiased`}>
         {children}
         <Rodape />

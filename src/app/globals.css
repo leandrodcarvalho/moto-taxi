@@ -27,9 +27,16 @@
   --font-marca: var(--font-barlow);
 }
 
-/* Altura do rodapé fixo com a versão (inclui a faixa de segurança do iPhone). */
+/* Altura do rodapé fixo com a versão (inclui a faixa de segurança do iPhone).
+   No app Android, o Capacitor informa a faixa em --safe-area-inset-bottom. */
 :root {
-  --altura-rodape: calc(2rem + env(safe-area-inset-bottom));
+  --altura-rodape: calc(2rem + var(--safe-area-inset-bottom, env(safe-area-inset-bottom)));
+}
+
+/* App da loja no Android: a tela vai até a barra de status; deixa a faixa de cima escura. */
+html.app-nativo {
+  background: var(--preto);
+  padding-top: var(--safe-area-inset-top, 0px);
 }
 
 body {

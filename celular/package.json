@@ -1,0 +1,26 @@
+{
+  "name": "millenio-celular",
+  "version": "1.0.0",
+  "private": true,
+  "description": "App Moto Táxi Millênio para Android e iPhone (Capacitor). Abre o site millenio.app.br por dentro do app.",
+  "scripts": {
+    "sincronizar": "cap sync && node scripts/ajustar-ios.mjs",
+    "icones": "capacitor-assets generate --android --ios --iconBackgroundColor '#000000' --iconBackgroundColorDark '#000000' --splashBackgroundColor '#0a0f0a' --splashBackgroundColorDark '#0a0f0a'",
+    "android": "cap open android",
+    "ios": "cap open ios"
+  },
+  "dependencies": {
+    "@capacitor-firebase/messaging": "8.7.0",
+    "@capacitor/android": "8.3.7",
+    "@capacitor/app": "8.1.2",
+    "@capacitor/core": "8.3.7",
+    "@capacitor/ios": "8.3.7",
+    "@capacitor/splash-screen": "8.0.2",
+    "firebase": "12.19.0"
+  },
+  "devDependencies": {
+    "@capacitor/assets": "3.0.5",
+    "@capacitor/cli": "8.3.7",
+    "typescript": "^5"
+  }
+}
