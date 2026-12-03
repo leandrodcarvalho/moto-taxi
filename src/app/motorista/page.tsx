@@ -1,5 +1,6 @@
 import { AvisoSuporte } from "@/components/AvisoSuporte";
 import { Cabecalho } from "@/components/Cabecalho";
+import { NotificacoesApp } from "@/components/NotificacoesApp";
 import { buscarConfigEmpresa } from "@/lib/configEmpresa";
 import { exigirPapel } from "@/lib/perfil";
 import { criarClienteServidor } from "@/lib/supabase/server";
@@ -36,6 +37,7 @@ export default async function PaginaMotorista() {
           />
         )}
         <AvisoSuporte telefone={config.telefone_suporte} horario={config.horario_suporte} />
+        <NotificacoesApp />
       </main>
     </>
   );

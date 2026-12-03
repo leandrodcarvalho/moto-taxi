@@ -1,0 +1,53 @@
+# Gera o app de iPhone na nuvem da Codemagic (codemagic.io), sem precisar de Mac,
+# e envia para o TestFlight / App Store Connect. Passo a passo em celular/PUBLICAR.md.
+#
+# Antes da primeira vez, na Codemagic:
+#   1. Teams > Integrations > Developer Portal: conecte a chave de API da App Store Connect
+#      com o nome "millenio_app_store" (ou troque o nome abaixo).
+#   2. Code signing identities > iOS: deixe a Codemagic criar o certificado de distribuição
+#      e o perfil "App Store" para br.app.millenio.
+#   3. Environment variables, grupo "firebase": GOOGLE_SERVICE_INFO_PLIST com o conteúdo
+#      do arquivo GoogleService-Info.plist do Firebase (se ele não estiver no repositório).
+workflows:
+  ios-loja:
+    name: App iPhone (TestFlight)
+    instance_type: mac_mini_m2
+    max_build_duration: 60
+    integrations:
+      app_store_connect: millenio_app_store
+    environment:
+      groups:
+        - firebase
+      node: 22
+      xcode: latest
+      ios_signing:
+        distribution_type: app_store
+        bundle_identifier: br.app.millenio
+    scripts:
+      - name: Instalar dependências
+        script: cd celular && npm ci
+      - name: Configuração do Firebase
+        script: |
+          if [ ! -f celular/ios/App/App/GoogleService-Info.plist ]; then
+            printf '%s' "$GOOGLE_SERVICE_INFO_PLIST" > celular/ios/App/App/GoogleService-Info.plist
+          fi
+      - name: Atualizar projeto nativo
+        script: cd celular && npm run sincronizar
+      - name: Número da versão
+        script: |
+          # Cada envio para a Apple precisa de um número maior.
+          sed -i '' "s/CURRENT_PROJECT_VERSION = [0-9]*;/CURRENT_PROJECT_VERSION = $BUILD_NUMBER;/g" \
+            celular/ios/App/App.xcodeproj/project.pbxproj
+      - name: Assinatura
+        script: xcode-project use-profiles
+      - name: Gerar o app (.ipa)
+        script: |
+          xcode-project build-ipa \
+            --project celular/ios/App/App.xcodeproj \
+            --scheme App
+    artifacts:
+      - build/ios/ipa/*.ipa
+    publishing:
+      app_store_connect:
+        auth: integration
+        submit_to_testflight: true

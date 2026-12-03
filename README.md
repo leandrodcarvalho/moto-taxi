@@ -36,8 +36,9 @@ feche e abra de novo (ou recarregue a página).
 ## Recursos da versão APP
 
 - **App instalável (PWA)** em Android e iPhone: manifesto, ícones, service worker, tela offline e botão "Instalar o app".
-  Para publicar nas lojas, o mesmo app pode ser empacotado (Android: TWA via PWABuilder/Bubblewrap; iOS: PWABuilder ou Capacitor),
-  com as contas de desenvolvedor da Millênio (Google US$ 25 uma vez, Apple US$ 99 por ano).
+- **App nas lojas (Google Play e App Store)**: pasta `celular/` (Capacitor). O app abre o site por dentro e
+  recebe a chamada nova por notificação mesmo com o celular bloqueado. Passo a passo em [`celular/PUBLICAR.md`](celular/PUBLICAR.md).
+  Páginas exigidas pelas lojas: `/privacidade` e `/excluir-conta` (links no rodapé).
 - **Tarifa dinâmica**: ajuste manual (ex.: chuva) e regras por dia/horário (ex.: pico), em **Tarifa e chamadas**.
   Vale o maior multiplicador em vigor; o valor e o motivo ficam gravados na corrida.
 - **Distribuição automática**: a chamada é oferecida ao motorista disponível mais perto (ou há mais tempo sem corrida),

@@ -15,7 +15,8 @@ export function InstalarApp() {
     const standalone =
       window.matchMedia("(display-mode: standalone)").matches ||
       (navigator as Navigator & { standalone?: boolean }).standalone === true;
-    setInstalado(standalone);
+    // Dentro do app da loja não faz sentido oferecer a instalação.
+    setInstalado(standalone || /MillenioApp/.test(navigator.userAgent));
     setIos(/iphone|ipad|ipod/i.test(navigator.userAgent));
     const aoConvidar = (e: Event) => { e.preventDefault(); setEvento(e as EventoInstalar); };
     window.addEventListener("beforeinstallprompt", aoConvidar);
