@@ -63,6 +63,26 @@ body {
   @apply mb-1 block text-sm font-semibold text-verde-escuro;
 }
 
+/* Campos lado a lado: as caixas ficam na mesma linha mesmo quando um rótulo quebra em duas linhas.
+   Cada campo (rótulo, caixa e dica) ocupa 3 linhas da grade, e as linhas são compartilhadas. */
+.campos-alinhados {
+  @apply grid gap-3;
+}
+@media (min-width: 40rem) {
+  .campos-alinhados {
+    row-gap: 0;
+  }
+  .campos-alinhados > * {
+    display: grid;
+    grid-row: span 3;
+    grid-template-rows: subgrid;
+    align-content: start;
+  }
+  .campos-alinhados > * > .rotulo {
+    align-self: end;
+  }
+}
+
 .botao {
   @apply inline-flex items-center justify-center rounded-lg bg-verde px-5 py-3 font-bold text-white transition hover:bg-verde-escuro disabled:opacity-50;
 }
