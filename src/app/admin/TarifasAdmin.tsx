@@ -78,7 +78,7 @@ function ValorPorKm({ config, aoSalvar }: { config: ConfigEmpresa; aoSalvar: () 
         Valor da corrida = bandeirada + km rodados × valor por km. Se der menos que a corrida mínima,
         cobra a mínima. A tarifa dinâmica multiplica esse valor.
       </TituloComAjuda>
-      <div className="grid gap-3 sm:grid-cols-3">
+      <div className="campos-alinhados sm:grid-cols-3">
         <div>
           <label className="rotulo" htmlFor="tkm">Valor por km (R$)</label>
           <input id="tkm" name="tarifa_km" className="campo" inputMode="decimal" required defaultValue={reais(config.tarifa_km)} />
@@ -122,7 +122,7 @@ function DinamicaAgora({ config, aoSalvar }: { config: ConfigEmpresa; aoSalvar: 
       <label className="flex items-center gap-2 font-semibold">
         <input type="checkbox" name="dinamica_ligada" defaultChecked={ligada} /> Ligar tarifa dinâmica
       </label>
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="campos-alinhados sm:grid-cols-2">
         <div>
           <label className="rotulo" htmlFor="dm">Multiplicador</label>
           <input id="dm" name="dinamica_multiplicador" className="campo" inputMode="decimal"
@@ -173,7 +173,7 @@ function SaldoPrePago({ config, aoSalvar }: { config: ConfigEmpresa; aoSalvar: (
         <input type="checkbox" name="controle_saldo" defaultChecked={config.controle_saldo} />
         Ligar controle de saldo
       </label>
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="campos-alinhados sm:grid-cols-2">
         <div>
           <label className="rotulo" htmlFor="desconto_percentual">Desconto: % do valor da corrida</label>
           <input id="desconto_percentual" name="desconto_percentual" className="campo" inputMode="decimal"
