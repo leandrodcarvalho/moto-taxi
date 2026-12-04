@@ -74,7 +74,7 @@ atualizar o app). Depois cadastre no GitHub, em *Settings > Secrets and variable
 
 ### Publicar
 
-1. Play Console > **Criar app**: nome "Moto Táxi Millênio", idioma Português (Brasil), App, Gratuito.
+1. Play Console > **Criar app**: nome "Millênio Mobilidade", idioma Português (Brasil), App, Gratuito.
 2. Preencha **Configurar o app** (o painel lista tudo):
    - Política de privacidade: `https://millenio.app.br/privacidade`
    - Exclusão de conta: `https://millenio.app.br/excluir-conta`
@@ -109,7 +109,7 @@ e *Distribute App*.
 
 ### Publicar
 
-1. App Store Connect > **Apps > +**: nome "Moto Táxi Millênio", pacote `br.app.millenio`,
+1. App Store Connect > **Apps > +**: nome "Millênio Mobilidade", pacote `br.app.millenio`,
    SKU `millenio`, idioma Português (Brasil).
 2. Preencha: descrição, palavras-chave, URL de suporte (`https://millenio.app.br`), URL da
    política de privacidade (`https://millenio.app.br/privacidade`), prints de iPhone 6,9"
@@ -128,7 +128,7 @@ e *Distribute App*.
 **Curta (até 80 letras):** Chame um moto-táxi em Avaré com preço na hora e acompanhe no mapa.
 
 **Completa:**
-> Moto Táxi Millênio: tradição e confiança em todos os destinos!
+> Millênio Mobilidade: tradição e confiança em todos os destinos!
 >
 > Peça sua corrida de moto-táxi em Avaré/SP em poucos toques:
 > • Digite o endereço ou marque no mapa e veja o valor antes de pedir.

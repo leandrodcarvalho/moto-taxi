@@ -1,4 +1,6 @@
 import { enviarCodigo } from "@/lib/sms";
+import { criarClienteAdmin } from "@/lib/supabase/server";
+import { MENSAGEM_LIMITE_SMS, chaveCelular, mensagemAguardeSms } from "@/lib/limiteSms";
 
 /**
  * "Send SMS Hook" do Supabase: em vez de usar a Twilio, o Supabase chama esta
@@ -20,6 +22,14 @@ function resposta(corpo: unknown, status = 200) {
 
 function erro(mensagem: string, status: number) {
   return resposta({ error: { http_code: status, message: mensagem } }, status);
+}
+
+/**
+ * Erro que o Supabase repassa para a tela com o texto original.
+ * Precisa voltar com status 200: com outro status o Supabase troca o texto por um genérico.
+ */
+function avisoParaTela(mensagem: string, status: number) {
+  return resposta({ error: { http_code: status, message: mensagem } });
 }
 
 function base64ParaBytes(b64: string): Uint8Array<ArrayBuffer> {
@@ -95,11 +105,25 @@ export async function POST(request: Request) {
   const codigo = dados.sms?.otp;
   if (!celular || !codigo) return erro("Celular ou código ausente", 400);
 
+  // Limite contra abuso (cada SMS é pago): 1 minuto entre envios e no máximo 5 por celular.
+  const banco = criarClienteAdmin();
+  const { data: bloqueio, error: erroLimite } = await banco.rpc("registrar_envio_sms", { p_celular: chaveCelular(celular) });
+  if (erroLimite) {
+    // Sem conseguir conferir o limite, não envia: evita gasto sem controle.
+    console.error("Limite de SMS indisponível:", erroLimite.message);
+    return avisoParaTela("Não foi possível enviar o SMS agora. Tente de novo em instantes ou cadastre-se por e-mail.", 503);
+  }
+  if (bloqueio === "limite") return avisoParaTela(MENSAGEM_LIMITE_SMS, 429);
+  if (typeof bloqueio === "string" && bloqueio.startsWith("aguarde:")) {
+    return avisoParaTela(mensagemAguardeSms(Number(bloqueio.slice(8)) || 60), 429);
+  }
+
   try {
     await enviarCodigo(celular, codigo);
   } catch (e) {
     console.error("Envio de SMS falhou:", (e as Error).message);
-    return erro("Não foi possível enviar o SMS. Tente novamente.", 500);
+    await banco.rpc("estornar_envio_sms", { p_celular: chaveCelular(celular) });
+    return avisoParaTela("Não foi possível enviar o SMS. Tente novamente.", 502);
   }
 
   return resposta({});

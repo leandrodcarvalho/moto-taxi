@@ -1,7 +1,7 @@
 import type { CapacitorConfig } from "@capacitor/cli";
 
 /**
- * App Moto Táxi Millênio (Android e iPhone).
+ * App Millênio Mobilidade (Android e iPhone).
  *
  * O app abre o site https://millenio.app.br por dentro. Toda alteração publicada
  * no site já aparece no app, sem precisar mandar nova versão para as lojas.

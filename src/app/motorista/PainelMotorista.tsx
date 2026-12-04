@@ -18,6 +18,7 @@ import { RecusarCorrida } from "./RecusarCorrida";
 import { SaldoMotorista } from "./SaldoMotorista";
 import { MinhasRecusas } from "./MinhasRecusas";
 import { mascararTelefone } from "@/lib/mascaras";
+import { MensagensCorrida } from "@/components/MensagensCorrida";
 
 type Cliente = { nome_completo: string; telefone: string | null; rua: string | null; numero: string | null; bairro: string | null };
 type CorridaMotorista = Corrida & { cliente: Cliente | null; mediaCliente: number | null; avaliada: boolean };
@@ -118,6 +119,7 @@ export function PainelMotorista({
               >
                 🧭 Navegar até {c.status === "atribuida" ? "o cliente" : "o destino"}
               </a>
+              <MensagensCorrida corridaId={c.id} usuarioId={motoristaId} outro="cliente" />
             </>
           )}
 

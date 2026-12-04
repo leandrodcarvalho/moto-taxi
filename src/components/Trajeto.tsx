@@ -1,5 +1,5 @@
 import { formatarReais } from "@/lib/preco";
-import type { Corrida } from "@/lib/tipos";
+import { ROTULO_PAGAMENTO, type Corrida } from "@/lib/tipos";
 
 export function Trajeto({ corrida }: { corrida: Corrida }) {
   return (
@@ -10,6 +10,12 @@ export function Trajeto({ corrida }: { corrida: Corrida }) {
         <dt className="inline font-bold">Valor previsto: </dt>
         <dd className="inline">{formatarReais(Number(corrida.valor_estimado))} ({Number(corrida.distancia_km).toFixed(1)} km)</dd>
       </div>
+      {corrida.forma_pagamento && (
+        <div>
+          <dt className="inline font-bold">Pagamento: </dt>
+          <dd className="inline">{ROTULO_PAGAMENTO[corrida.forma_pagamento]}</dd>
+        </div>
+      )}
     </dl>
   );
 }

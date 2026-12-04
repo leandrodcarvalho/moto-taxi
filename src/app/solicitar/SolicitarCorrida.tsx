@@ -13,7 +13,8 @@ import { obterLocalizacaoAproximada } from "@/lib/localizacao";
 import { useTempoRealCorridas } from "@/hooks/useTempoReal";
 import { criarClienteNavegador } from "@/lib/supabase/client";
 import { formatarReais } from "@/lib/preco";
-import type { Corrida, Ponto } from "@/lib/tipos";
+import { FORMAS_PAGAMENTO, type Corrida, type FormaPagamento, type Ponto } from "@/lib/tipos";
+import { MensagensCorrida } from "@/components/MensagensCorrida";
 
 type Estimativa = {
   origem: string;
@@ -143,6 +144,10 @@ export function SolicitarCorrida({ clienteId }: { clienteId: string }) {
         </div>
       )}
 
+      {(corrida.status === "atribuida" || corrida.status === "em_andamento") && (
+        <MensagensCorrida corridaId={corrida.id} usuarioId={clienteId} outro="motorista" />
+      )}
+
       {corrida.status === "solicitada" && (
         <button
           className="botao-contorno w-full border-red-700 text-red-700 hover:bg-red-700"
@@ -166,6 +171,7 @@ function NovaCorrida({ aoCriar, enderecoCasa }: { aoCriar: () => void; enderecoC
   const [erro, setErro] = useState<string | null>(null);
   const [ocupado, setOcupado] = useState(false);
   const [perto, setPerto] = useState<Ponto | null>(null);
+  const [pagamento, setPagamento] = useState<FormaPagamento | null>(null);
   const botaoConfirmar = useRef<HTMLButtonElement>(null);
 
   // Quando o valor aparece, rola a tela até deixar o botão "Confirmar corrida" no meio.
@@ -184,7 +190,7 @@ function NovaCorrida({ aoCriar, enderecoCasa }: { aoCriar: () => void; enderecoC
     const r = await fetch(url, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ origem, destino, origemPonto, destinoPonto }),
+      body: JSON.stringify({ origem, destino, origemPonto, destinoPonto, formaPagamento: pagamento }),
     });
     const corpo = await r.json();
     setOcupado(false);
@@ -240,14 +246,31 @@ function NovaCorrida({ aoCriar, enderecoCasa }: { aoCriar: () => void; enderecoC
               </p>
             )}
             <p className="text-xs text-gray-600">Valor previsto. Pagamento direto ao motorista.</p>
+            <fieldset className="space-y-2 text-left">
+              <legend className="rotulo">Como você vai pagar?</legend>
+              <div className="grid grid-cols-3 gap-2">
+                {FORMAS_PAGAMENTO.map((f) => (
+                  <button
+                    key={f.valor}
+                    type="button"
+                    aria-pressed={pagamento === f.valor}
+                    onClick={() => setPagamento(f.valor)}
+                    className={`flex flex-col items-center gap-0.5 px-2 ${pagamento === f.valor ? "botao" : "botao-contorno"}`}
+                  >
+                    <span aria-hidden className="text-xl leading-none">{f.icone}</span>
+                    {f.rotulo}
+                  </button>
+                ))}
+              </div>
+            </fieldset>
             <button
               ref={botaoConfirmar}
               type="button"
               className="botao-destaque w-full text-lg"
-              disabled={ocupado}
+              disabled={ocupado || !pagamento}
               onClick={async () => { if (await chamar("/api/corridas")) aoCriar(); }}
             >
-              Confirmar corrida
+              {pagamento ? "Confirmar corrida" : "Escolha a forma de pagamento"}
             </button>
           </div>
         )}

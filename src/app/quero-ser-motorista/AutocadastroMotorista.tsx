@@ -7,6 +7,7 @@ import { criarClienteNavegador } from "@/lib/supabase/client";
 import { celularValido, normalizarCelular, type Canal } from "@/lib/contato";
 import { EMPRESA_SLUG } from "@/lib/empresa";
 import { mascararTelefone } from "@/lib/mascaras";
+import { AvisoLimiteSms, textoEspera, useLimiteSms } from "@/components/LimiteSms";
 
 type Etapa = "dados" | "codigo" | "enviado";
 
@@ -33,6 +34,26 @@ export function AutocadastroMotorista({
   const [enviando, setEnviando] = useState(false);
   /** A ficha (com os arquivos) fica guardada enquanto a pessoa confirma o código. */
   const fichaPronta = useRef<FormData | null>(null);
+  const sms = useLimiteSms();
+  const esperandoSms = !logado && canal === "celular" && sms.espera > 0;
+
+  function usarEmail() {
+    setCanal("email");
+    setContato("");
+    setErro(null);
+    setCodigo("");
+    sms.limpar();
+    setEtapa("dados");
+  }
+
+  async function reenviarSms() {
+    setErro(null);
+    setEnviando(true);
+    const { error } = await supabase.auth.resend({ type: "sms", phone: normalizarCelular(contato) });
+    setEnviando(false);
+    if (error) return setErro(sms.tratarErro(error.message) ?? error.message);
+    sms.enviado();
+  }
 
   async function enviarFicha(f: FormData) {
     const r = await fetch("/api/motoristas/cadastro", { method: "POST", body: f });
@@ -77,7 +98,11 @@ export function AutocadastroMotorista({
         ? await supabase.auth.signUp({ phone: normalizarCelular(contato), password: senha, options: { data: dados } })
         : await supabase.auth.signUp({ email: contato.trim(), password: senha, options: { data: dados } });
     setEnviando(false);
-    if (error) return setErro(error.message);
+    if (error) {
+      const aviso = canal === "celular" ? sms.tratarErro(error.message) : null;
+      return setErro(aviso ?? error.message);
+    }
+    if (canal === "celular") sms.enviado();
     setEtapa("codigo");
   }
 
@@ -132,9 +157,15 @@ export function AutocadastroMotorista({
           onChange={(e) => setCodigo(e.target.value.replace(/\D/g, ""))}
         />
         {erro && <p className="text-sm font-semibold text-red-700">{erro}</p>}
+        {canal === "celular" && sms.esgotado && <AvisoLimiteSms aoUsarEmail={usarEmail} />}
         <button className="botao-destaque w-full" disabled={enviando || codigo.length < 6}>
           {enviando ? "Enviando..." : "Confirmar e enviar ficha"}
         </button>
+        {canal === "celular" && !sms.esgotado && (
+          <button type="button" className="botao-contorno w-full" disabled={enviando || sms.espera > 0} onClick={reenviarSms}>
+            {sms.espera > 0 ? `Reenviar código em ${textoEspera(sms.espera)}` : "Reenviar código por SMS"}
+          </button>
+        )}
         <button type="button" className="w-full text-sm underline" onClick={() => setEtapa("dados")}>
           Voltar e corrigir dados
         </button>
@@ -213,8 +244,9 @@ export function AutocadastroMotorista({
       )}
 
       {erro && <p className="text-sm font-semibold text-red-700">{erro}</p>}
-      <button className="botao-destaque w-full" disabled={enviando}>
-        {enviando ? "Enviando..." : logado ? "Enviar ficha para a central" : "Continuar"}
+      {!logado && canal === "celular" && sms.esgotado && <AvisoLimiteSms aoUsarEmail={usarEmail} />}
+      <button className="botao-destaque w-full" disabled={enviando || esperandoSms || (!logado && canal === "celular" && sms.esgotado)}>
+        {enviando ? "Enviando..." : esperandoSms ? `Novo código em ${textoEspera(sms.espera)}` : logado ? "Enviar ficha para a central" : "Continuar"}
       </button>
       {!logado && (
         <p className="text-center text-sm">

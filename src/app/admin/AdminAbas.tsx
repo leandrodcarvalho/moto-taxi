@@ -9,18 +9,18 @@ import { ContasFinanceiro } from "./ContasFinanceiro";
 import { RecusasAdmin } from "./RecusasAdmin";
 import { Configuracoes } from "./Configuracoes";
 import { MotoristasAdmin } from "./MotoristasAdmin";
-import { OperacaoAdmin } from "./OperacaoAdmin";
+import { TarifasAdmin } from "./TarifasAdmin";
 import { ContratoAdmin } from "./ContratoAdmin";
 import { RelatoriosAdmin } from "./RelatoriosAdmin";
 
 const SECOES = [
   "Corridas",
   "Motoristas",
+  "Tarifas",
   "Saldo dos motoristas",
   "Contas a receber e a pagar",
   "Relatórios",
   "Recusas",
-  "Tarifa e chamadas",
   "Contrato",
   "Configurações",
 ] as const;
@@ -135,7 +135,7 @@ export function AdminAbas({ empresaId, configInicial }: { empresaId: string; con
       )}
       {secao === "Motoristas" && <MotoristasAdmin empresaId={empresaId} novoInicial={novoMotorista} />}
       {secao === "Relatórios" && <RelatoriosAdmin />}
-      {secao === "Tarifa e chamadas" && <OperacaoAdmin empresaId={empresaId} config={config} aoSalvar={recarregarConfig} />}
+      {secao === "Tarifas" && <TarifasAdmin empresaId={empresaId} config={config} aoSalvar={recarregarConfig} />}
       {secao === "Contrato" && <ContratoAdmin empresaId={empresaId} config={config} aoSalvar={recarregarConfig} />}
       {secao === "Saldo dos motoristas" && <SaldoMotoristas empresaId={empresaId} config={config} />}
       {secao === "Contas a receber e a pagar" && <ContasFinanceiro empresaId={empresaId} />}
