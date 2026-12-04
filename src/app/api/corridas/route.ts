@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { criarClienteServidor } from "@/lib/supabase/server";
 import { estimarCorrida } from "@/lib/estimativa";
+import { FORMAS_PAGAMENTO } from "@/lib/tipos";
 
 /** Cria a corrida recalculando o valor no servidor (o cliente não define o preço). */
 export async function POST(request: Request) {
@@ -22,6 +23,8 @@ export async function POST(request: Request) {
 
   try {
     if (!pedido.origem?.trim() || !pedido.destino?.trim()) throw new Error("Informe origem e destino");
+    const formaPagamento = pedido.formaPagamento;
+    if (!FORMAS_PAGAMENTO.some((f) => f.valor === formaPagamento)) throw new Error("Escolha a forma de pagamento");
     const est = await estimarCorrida(supabase, perfil.empresa_id, pedido);
     const { data, error } = await supabase
       .from("corridas")
@@ -39,6 +42,7 @@ export async function POST(request: Request) {
         origem_lng: est.origemPonto?.lng ?? null,
         destino_lat: est.destinoPonto?.lat ?? null,
         destino_lng: est.destinoPonto?.lng ?? null,
+        forma_pagamento: formaPagamento,
       })
       .select()
       .single();

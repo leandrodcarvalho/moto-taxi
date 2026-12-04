@@ -23,7 +23,7 @@ type MotoristaLista = {
   perfis: { nome_completo: string; telefone: string | null } | null;
 };
 
-const ABAS: { rotulo: string; status: StatusCorrida[] }[] = [
+const SECOES: { rotulo: string; status: StatusCorrida[] }[] = [
   { rotulo: "Aguardando", status: ["solicitada"] },
   { rotulo: "Em atendimento", status: ["atribuida", "em_andamento"] },
   { rotulo: "Finalizadas", status: ["concluida", "cancelada"] },
@@ -39,7 +39,8 @@ export function PainelAdmin({
   aoNovoMotorista: () => void;
 }) {
   const supabase = criarClienteNavegador();
-  const [aba, setAba] = useState(0);
+  // Seções abertas (a de Aguardando já começa aberta).
+  const [abertas, setAbertas] = useState<boolean[]>([true, false, false]);
   const [busca, setBusca] = useState("");
   const [corridas, setCorridas] = useState<CorridaAdmin[]>([]);
   const [recusasPorCorrida, setRecusasPorCorrida] = useState<Record<string, number>>({});
@@ -85,26 +86,14 @@ export function PainelAdmin({
   }, [supabase]);
 
   const termo = busca.replace(/\D/g, "");
-  const visiveis = termo
-    ? corridas.filter((c) => c.protocolo.replace(/\D/g, "").includes(termo))
-    : corridas.filter((c) => ABAS[aba].status.includes(c.status));
+  const filtradas = termo ? corridas.filter((c) => c.protocolo.replace(/\D/g, "").includes(termo)) : corridas;
+  const alternar = (i: number) => setAbertas((a) => a.map((v, j) => (j === i ? !v : v)));
   const ativos = motoristas.filter((m) => m.ativo);
   const semSaldo = (m: MotoristaLista) => controleSaldo && Number(m.saldo) <= 0;
 
   return (
     <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem] [&>*]:min-w-0">
       <section className="space-y-4">
-        <div className="flex gap-2 overflow-x-auto">
-          {ABAS.map((a, i) => {
-            const qtd = corridas.filter((c) => a.status.includes(c.status)).length;
-            return (
-              <button key={a.rotulo} onClick={() => setAba(i)} className={`whitespace-nowrap ${aba === i ? "botao" : "botao-contorno"}`}>
-                {a.rotulo} ({qtd})
-              </button>
-            );
-          })}
-        </div>
-
         <input
           className="campo"
           inputMode="numeric"
@@ -113,77 +102,93 @@ export function PainelAdmin({
           onChange={(e) => setBusca(e.target.value)}
         />
 
-        {visiveis.length === 0 && <p className="cartao text-center text-gray-600">Nenhuma corrida aqui.</p>}
+        {SECOES.map((sec, i) => {
+          const lista = filtradas.filter((c) => sec.status.includes(c.status));
+          const aberta = abertas[i] || (!!termo && lista.length > 0);
+          return (
+            <div key={sec.rotulo} className="space-y-3">
+              <button
+                type="button"
+                onClick={() => alternar(i)}
+                aria-expanded={aberta}
+                className={`flex w-full items-center justify-between ${aberta ? "botao" : "botao-contorno"}`}
+              >
+                <span>{sec.rotulo} ({lista.length})</span>
+                <span aria-hidden className={`transition-transform ${aberta ? "rotate-180" : ""}`}>▾</span>
+              </button>
+              {aberta && lista.length === 0 && <p className="cartao text-center text-gray-600">Nenhuma corrida aqui.</p>}
+              {aberta && lista.map((c) => (
+                <article key={c.id} className="cartao space-y-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="text-sm text-gray-600">
+                      {new Date(c.solicitada_em).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" })}
+                    </span>
+                    <StatusCorridaSelo status={c.status} />
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Protocolo numero={c.protocolo} />
+                    {recusasPorCorrida[c.id] > 0 && (
+                      <span className="rounded-full bg-red-100 px-2 py-0.5 text-xs font-bold text-red-800">
+                        Recusada {recusasPorCorrida[c.id]}x
+                      </span>
+                    )}
+                  </div>
+                  <Trajeto corrida={c} />
+                  {c.status === "solicitada" && c.ofertada_para && (
+                    <p className="rounded-lg bg-limao/20 px-3 py-1.5 text-sm">
+                      Oferecida a <strong>{motoristas.find((m) => m.perfil_id === c.ofertada_para)?.perfis?.nome_completo ?? "motorista"}</strong>
+                      {c.oferta_expira_em && ` até ${new Date(c.oferta_expira_em).toLocaleTimeString("pt-BR", { timeStyle: "medium" })}`}
+                    </p>
+                  )}
+                  {Number(c.tarifa_multiplicador) > 1 && (
+                    <p className="text-xs font-bold text-gray-600">
+                      Tarifa dinâmica x{Number(c.tarifa_multiplicador).toFixed(2).replace(".", ",")}
+                      {c.tarifa_motivo && ` · ${c.tarifa_motivo}`}
+                    </p>
+                  )}
+                  <div className="grid gap-2 text-sm sm:grid-cols-2">
+                    <p><strong>Cliente:</strong> {c.cliente?.nome_completo} {c.cliente?.telefone && `· ${mascararTelefone(c.cliente.telefone)}`}</p>
+                    {c.motorista && (
+                      <p><strong>Motorista:</strong> {c.motorista.nome_completo} {c.motorista.telefone && `· ${mascararTelefone(c.motorista.telefone)}`}</p>
+                    )}
+                  </div>
 
-        {visiveis.map((c) => (
-          <article key={c.id} className="cartao space-y-3">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="text-sm text-gray-600">
-                {new Date(c.solicitada_em).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" })}
-              </span>
-              <StatusCorridaSelo status={c.status} />
+                  {(c.status === "solicitada" || c.status === "atribuida") && (
+                    <div className="flex flex-wrap gap-2">
+                      <select
+                        className="campo flex-1"
+                        value={c.motorista_id ?? ""}
+                        onChange={async (e) => {
+                          if (!e.target.value) return;
+                          const { error } = await supabase.rpc("atribuir_corrida", {
+                            p_corrida: c.id,
+                            p_motorista: e.target.value,
+                          });
+                          if (error) alert(error.message);
+                          carregar();
+                        }}
+                      >
+                        <option value="">Direcionar para motorista...</option>
+                        {ativos.map((m) => (
+                          <option key={m.perfil_id} value={m.perfil_id} disabled={semSaldo(m)}>
+                            {m.perfis?.nome_completo} · {m.modelo} {m.placa}
+                            {controleSaldo && ` · ${semSaldo(m) ? "SEM SALDO" : formatarReais(Number(m.saldo))}`}
+                          </option>
+                        ))}
+                      </select>
+                      <button
+                        className="botao-contorno border-red-700 text-red-700 hover:bg-red-700"
+                        onClick={async () => { await supabase.rpc("cancelar_corrida", { p_corrida: c.id }); carregar(); }}
+                      >
+                        Cancelar
+                      </button>
+                    </div>
+                  )}
+                </article>
+              ))}
             </div>
-            <div className="flex flex-wrap items-center gap-2">
-              <Protocolo numero={c.protocolo} />
-              {recusasPorCorrida[c.id] > 0 && (
-                <span className="rounded-full bg-red-100 px-2 py-0.5 text-xs font-bold text-red-800">
-                  Recusada {recusasPorCorrida[c.id]}x
-                </span>
-              )}
-            </div>
-            <Trajeto corrida={c} />
-            {c.status === "solicitada" && c.ofertada_para && (
-              <p className="rounded-lg bg-limao/20 px-3 py-1.5 text-sm">
-                Oferecida a <strong>{motoristas.find((m) => m.perfil_id === c.ofertada_para)?.perfis?.nome_completo ?? "motorista"}</strong>
-                {c.oferta_expira_em && ` até ${new Date(c.oferta_expira_em).toLocaleTimeString("pt-BR", { timeStyle: "medium" })}`}
-              </p>
-            )}
-            {Number(c.tarifa_multiplicador) > 1 && (
-              <p className="text-xs font-bold text-gray-600">
-                Tarifa dinâmica x{Number(c.tarifa_multiplicador).toFixed(2).replace(".", ",")}
-                {c.tarifa_motivo && ` · ${c.tarifa_motivo}`}
-              </p>
-            )}
-            <div className="grid gap-2 text-sm sm:grid-cols-2">
-              <p><strong>Cliente:</strong> {c.cliente?.nome_completo} {c.cliente?.telefone && `· ${mascararTelefone(c.cliente.telefone)}`}</p>
-              {c.motorista && (
-                <p><strong>Motorista:</strong> {c.motorista.nome_completo} {c.motorista.telefone && `· ${mascararTelefone(c.motorista.telefone)}`}</p>
-              )}
-            </div>
-
-            {(c.status === "solicitada" || c.status === "atribuida") && (
-              <div className="flex flex-wrap gap-2">
-                <select
-                  className="campo flex-1"
-                  value={c.motorista_id ?? ""}
-                  onChange={async (e) => {
-                    if (!e.target.value) return;
-                    const { error } = await supabase.rpc("atribuir_corrida", {
-                      p_corrida: c.id,
-                      p_motorista: e.target.value,
-                    });
-                    if (error) alert(error.message);
-                    carregar();
-                  }}
-                >
-                  <option value="">Direcionar para motorista...</option>
-                  {ativos.map((m) => (
-                    <option key={m.perfil_id} value={m.perfil_id} disabled={semSaldo(m)}>
-                      {m.perfis?.nome_completo} · {m.modelo} {m.placa}
-                      {controleSaldo && ` · ${semSaldo(m) ? "SEM SALDO" : formatarReais(Number(m.saldo))}`}
-                    </option>
-                  ))}
-                </select>
-                <button
-                  className="botao-contorno border-red-700 text-red-700 hover:bg-red-700"
-                  onClick={async () => { await supabase.rpc("cancelar_corrida", { p_corrida: c.id }); carregar(); }}
-                >
-                  Cancelar
-                </button>
-              </div>
-            )}
-          </article>
-        ))}
+          );
+        })}
       </section>
 
       <aside className="space-y-4">

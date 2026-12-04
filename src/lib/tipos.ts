@@ -50,6 +50,29 @@ export type Corrida = {
   destino_lng: number | null;
   ofertada_para: string | null;
   oferta_expira_em: string | null;
+  forma_pagamento: FormaPagamento | null;
+};
+
+export type FormaPagamento = "pix" | "dinheiro" | "cartao";
+
+export const FORMAS_PAGAMENTO: { valor: FormaPagamento; rotulo: string; icone: string }[] = [
+  { valor: "pix", rotulo: "PIX", icone: "⚡" },
+  { valor: "dinheiro", rotulo: "Dinheiro", icone: "💵" },
+  { valor: "cartao", rotulo: "Cartão", icone: "💳" },
+];
+
+export const ROTULO_PAGAMENTO: Record<FormaPagamento, string> = {
+  pix: "PIX",
+  dinheiro: "Dinheiro",
+  cartao: "Cartão",
+};
+
+export type MensagemCorrida = {
+  id: string;
+  corrida_id: string;
+  autor_id: string;
+  texto: string;
+  criada_em: string;
 };
 
 export type Ponto = { lat: number; lng: number };
@@ -75,11 +98,15 @@ export type ConfigEmpresa = {
   oferta_segundos: number;
   contrato_motorista: string | null;
   contrato_versao: number;
+  tarifa_km: number;
+  tarifa_base: number;
+  tarifa_minima: number;
 };
 
 export const CAMPOS_CONFIG =
   "telefone_suporte, horario_suporte, controle_saldo, desconto_percentual, desconto_fixo, " +
-  "dinamica_multiplicador, dinamica_motivo, distribuicao_automatica, oferta_segundos, contrato_motorista, contrato_versao";
+  "dinamica_multiplicador, dinamica_motivo, distribuicao_automatica, oferta_segundos, contrato_motorista, contrato_versao, " +
+  "tarifa_km, tarifa_base, tarifa_minima";
 
 export type RegraTarifa = {
   id: string;

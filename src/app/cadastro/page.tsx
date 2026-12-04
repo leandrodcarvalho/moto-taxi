@@ -10,6 +10,7 @@ import { EMPRESA_SLUG } from "@/lib/empresa";
 import { mascararTelefone } from "@/lib/mascaras";
 import { CampoEndereco } from "@/components/CampoEndereco";
 import type { Ponto } from "@/lib/tipos";
+import { AvisoLimiteSms, textoEspera, useLimiteSms } from "@/components/LimiteSms";
 
 type Etapa = "dados" | "codigo";
 
@@ -25,6 +26,26 @@ export default function Cadastro() {
   const [codigo, setCodigo] = useState("");
   const [erro, setErro] = useState<string | null>(null);
   const [enviando, setEnviando] = useState(false);
+  const sms = useLimiteSms();
+  const esperandoSms = canal === "celular" && sms.espera > 0;
+
+  function usarEmail() {
+    setCanal("email");
+    setContato("");
+    setErro(null);
+    setCodigo("");
+    sms.limpar();
+    setEtapa("dados");
+  }
+
+  async function reenviarSms() {
+    setErro(null);
+    setEnviando(true);
+    const { error } = await supabase.auth.resend({ type: "sms", phone: normalizarCelular(contato) });
+    setEnviando(false);
+    if (error) return setErro(sms.tratarErro(error.message) ?? error.message);
+    sms.enviado();
+  }
 
   async function enviarCadastro(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -60,7 +81,11 @@ export default function Cadastro() {
           });
     setEnviando(false);
 
-    if (error) return setErro(error.message);
+    if (error) {
+      const aviso = canal === "celular" ? sms.tratarErro(error.message) : null;
+      return setErro(aviso ?? error.message);
+    }
+    if (canal === "celular") sms.enviado();
     setEtapa("codigo");
   }
 
@@ -154,9 +179,10 @@ export default function Cadastro() {
             </div>
 
             {erro && <p className="text-sm font-semibold text-red-700">{erro}</p>}
+            {canal === "celular" && sms.esgotado && <AvisoLimiteSms aoUsarEmail={usarEmail} />}
 
-            <button className="botao-destaque w-full" disabled={enviando}>
-              {enviando ? "Enviando..." : "Receber código"}
+            <button className="botao-destaque w-full" disabled={enviando || esperandoSms || (canal === "celular" && sms.esgotado)}>
+              {enviando ? "Enviando..." : esperandoSms ? `Novo código em ${textoEspera(sms.espera)}` : "Receber código"}
             </button>
             <p className="text-center text-sm">
               Já tem conta? <Link href="/entrar" className="font-bold text-verde underline">Entrar</Link>
@@ -179,9 +205,15 @@ export default function Cadastro() {
               onChange={(e) => setCodigo(e.target.value.replace(/\D/g, ""))}
             />
             {erro && <p className="text-sm font-semibold text-red-700">{erro}</p>}
+            {canal === "celular" && sms.esgotado && <AvisoLimiteSms aoUsarEmail={usarEmail} />}
             <button className="botao-destaque w-full" disabled={enviando || codigo.length < 6}>
               {enviando ? "Confirmando..." : "Confirmar"}
             </button>
+            {canal === "celular" && !sms.esgotado && (
+              <button type="button" className="botao-contorno w-full" disabled={enviando || sms.espera > 0} onClick={reenviarSms}>
+                {sms.espera > 0 ? `Reenviar código em ${textoEspera(sms.espera)}` : "Reenviar código por SMS"}
+              </button>
+            )}
             <button type="button" className="w-full text-sm underline" onClick={() => setEtapa("dados")}>
               Voltar e corrigir dados
             </button>

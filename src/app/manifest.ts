@@ -2,7 +2,7 @@ import type { MetadataRoute } from "next";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "Moto Táxi Millênio",
+    name: "Millênio Mobilidade",
     short_name: "Millênio",
     description: "Chame um moto-táxi em Avaré/SP. Tradição e confiança em todos os destinos!",
     start_url: "/auth/redirecionar",

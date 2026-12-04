@@ -19,7 +19,7 @@ export async function enviarCodigo(celular: string, codigo: string): Promise<voi
     body: JSON.stringify({
       receivers: [Number(numero)],
       contactGroups: [],
-      message: `Moto Taxi Millenio: seu codigo de verificacao e ${codigo}`,
+      message: `Millenio Mobilidade: seu codigo de verificacao e ${codigo}`,
       route: 17,
       tag: "codigo-cadastro",
     }),

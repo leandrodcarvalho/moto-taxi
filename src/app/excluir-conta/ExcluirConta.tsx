@@ -34,7 +34,7 @@ export function ExcluirConta({ motorista }: { motorista: boolean }) {
     return (
       <div className="cartao space-y-3 text-center">
         <p className="text-lg font-bold">Sua conta foi excluída.</p>
-        <p>Seus dados pessoais foram apagados. Obrigado por usar o Moto Táxi Millênio.</p>
+        <p>Seus dados pessoais foram apagados. Obrigado por usar a Millênio Mobilidade.</p>
         <Link href="/" className="botao w-full">Voltar ao início</Link>
       </div>
     );

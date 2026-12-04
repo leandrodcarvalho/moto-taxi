@@ -1,4 +1,4 @@
-// Service worker do app Moto Táxi Millênio: permite instalar o app e mostrar avisos de chamada.
+// Service worker do app Millênio Mobilidade: permite instalar o app e mostrar avisos de chamada.
 const CACHE = "millenio-v1";
 const OFFLINE = "/offline.html";
 
