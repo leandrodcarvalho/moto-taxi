@@ -38,22 +38,28 @@ function Campo({ nome, rotulo, valor, tipo = "text", obrigatorio, ...resto }: {
   );
 }
 
+export type SecaoFicha = "pessoais" | "endereco" | "cnh" | "moto" | "pagamento" | "documentos";
+const TODAS: SecaoFicha[] = ["pessoais", "endereco", "cnh", "moto", "pagamento", "documentos"];
+
 /**
  * Campos da ficha do motorista (dados pessoais, endereço, CNH, moto e documentos).
  * É a mesma ficha no cadastro feito pela central e no autocadastro do motorista.
  * `completa` torna todos os campos e documentos obrigatórios (autocadastro).
  * `conta` aparece logo depois do nome (celular, senha etc.).
+ * `secoes` escolhe quais partes mostrar (o autocadastro mostra a ficha em etapas).
  */
 export function CamposFichaMotorista({
   ficha,
   links,
   completa = false,
   conta,
+  secoes = TODAS,
 }: {
   ficha?: DadosFicha;
   links?: Record<string, string | null> | null;
   completa?: boolean;
   conta?: React.ReactNode;
+  secoes?: SecaoFicha[];
 }) {
   const p = ficha?.perfis;
   const [endereco, setEndereco] = useState(p?.endereco ?? "");
@@ -62,9 +68,11 @@ export function CamposFichaMotorista({
   );
   const ob = completa;
 
+  const tem = (x: SecaoFicha) => secoes.includes(x);
   const secao = "titulo-marca mt-2 text-xl text-verde-escuro sm:col-span-2 lg:col-span-3";
   return (
     <>
+      {tem("pessoais") && <>
       <p className={secao}>Dados pessoais</p>
       <Campo nome="nome" rotulo="Nome completo" valor={p?.nome_completo} obrigatorio autoComplete="name" />
       {conta}
@@ -73,7 +81,9 @@ export function CamposFichaMotorista({
         placeholder="000.000.000-00" maxLength={14} minLength={ob ? 14 : undefined} obrigatorio={ob}
         onChange={aoDigitarComMascara(mascararCPF)} />
       <Campo nome="rg" rotulo="RG" valor={ficha?.rg} obrigatorio={ob} />
+      </>}
 
+      {tem("endereco") && <>
       <p className={secao}>Endereço</p>
       <div className="sm:col-span-2 lg:col-span-3">
         <CampoEndereco
@@ -90,12 +100,16 @@ export function CamposFichaMotorista({
         <input type="hidden" name="endereco_lat" value={enderecoPonto?.lat ?? ""} />
         <input type="hidden" name="endereco_lng" value={enderecoPonto?.lng ?? ""} />
       </div>
+      </>}
 
+      {tem("cnh") && <>
       <p className={secao}>CNH</p>
       <Campo nome="cnh_numero" rotulo="Número da CNH" valor={ficha?.cnh_numero} inputMode="numeric" obrigatorio={ob} />
       <Campo nome="cnh_categoria" rotulo="Categoria" valor={ficha?.cnh_categoria} placeholder="A" obrigatorio={ob} />
       <Campo nome="cnh_validade" rotulo="Validade" tipo="date" valor={ficha?.cnh_validade} obrigatorio={ob} />
+      </>}
 
+      {tem("moto") && <>
       <p className={secao}>Moto</p>
       <Campo nome="marca" rotulo="Marca" valor={ficha?.marca} obrigatorio />
       <Campo nome="modelo" rotulo="Modelo" valor={ficha?.modelo} obrigatorio />
@@ -103,7 +117,9 @@ export function CamposFichaMotorista({
       <Campo nome="cor" rotulo="Cor" valor={ficha?.cor} obrigatorio />
       <Campo nome="placa" rotulo="Placa" valor={ficha?.placa} obrigatorio />
       <Campo nome="moto_renavam" rotulo="RENAVAM" valor={ficha?.moto_renavam} inputMode="numeric" obrigatorio={ob} />
+      </>}
 
+      {tem("pagamento") && <>
       <p className={secao}>Formas de pagamento aceitas</p>
       <fieldset className="sm:col-span-2 lg:col-span-3">
         <legend className="mb-1 text-sm text-gray-600">
@@ -119,7 +135,9 @@ export function CamposFichaMotorista({
           ))}
         </div>
       </fieldset>
+      </>}
 
+      {tem("documentos") && <>
       <p className={secao}>Documentos (imagem ou PDF, até 8 MB)</p>
       {DOCS.map(([nome, coluna, rotulo]) => {
         const jaEnviado = !!ficha?.[coluna];
@@ -140,6 +158,7 @@ export function CamposFichaMotorista({
           </div>
         );
       })}
+      </>}
     </>
   );
 }

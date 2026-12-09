@@ -1,18 +1,25 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { data as formatarData } from "@/lib/datas";
+import { data as formatarData, dataHora } from "@/lib/datas";
 import { criarClienteNavegador } from "@/lib/supabase/client";
 import { CamposFichaMotorista, DOCS, type DadosFicha } from "@/components/FichaMotorista";
 import { aoDigitarComMascara, mascararTelefone } from "@/lib/mascaras";
 import { ROTULO_CATEGORIA, ROTULO_PAGAMENTO, type CategoriaMotorista, type FormaPagamento } from "@/lib/tipos";
 
-type Situacao = "pendente" | "aprovado" | "recusado";
+type Situacao = "rascunho" | "pendente" | "aprovado" | "recusado";
+
+const ROTULO_ETAPA: Record<string, string> = {
+  dados: "parou na etapa 2 (endereço, CNH, moto e pagamento)",
+  anexos: "parou na etapa 3 (documentos)",
+  contrato: "parou na etapa 4 (contrato)",
+};
 
 type Ficha = DadosFicha & {
   perfil_id: string;
   ativo: boolean; disponivel: boolean;
   situacao: Situacao; motivo_recusa: string | null; cadastrado_em: string | null;
+  etapa_cadastro?: string | null; atualizado_em?: string | null;
   categoria: CategoriaMotorista | null;
   perfis: (NonNullable<DadosFicha["perfis"]> & { telefone: string | null; email: string | null }) | null;
 };
@@ -76,6 +83,9 @@ export function MotoristasAdmin({ empresaId, novoInicial = false }: { empresaId:
     .sort((a, b) => (a.cadastrado_em ?? "").localeCompare(b.cadastrado_em ?? ""));
   const aprovados = filtrada.filter((m) => (m.situacao ?? "aprovado") === "aprovado");
   const recusados = filtrada.filter((m) => m.situacao === "recusado");
+  const incompletos = filtrada
+    .filter((m) => m.situacao === "rascunho")
+    .sort((a, b) => (b.atualizado_em ?? "").localeCompare(a.atualizado_em ?? ""));
 
   return (
     <div className="space-y-4">
@@ -174,6 +184,29 @@ export function MotoristasAdmin({ empresaId, novoInicial = false }: { empresaId:
                 </p>
                 {m.motivo_recusa && <p className="text-sm">Motivo: {m.motivo_recusa}</p>}
                 <BotoesAnalise id={m.perfil_id} aoMudar={carregar} soAprovar />
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
+
+      {incompletos.length > 0 && (
+        <details className="cartao">
+          <summary className="cursor-pointer font-bold">Cadastros não terminados ({incompletos.length})</summary>
+          <p className="mt-2 text-sm text-gray-600">
+            Pessoas que começaram o cadastro de motorista pelo app e ainda não enviaram. Se alguém parou há muito
+            tempo, vale ligar para ajudar (e conferir na tela &ldquo;Erros do app&rdquo; se deu algum problema).
+          </p>
+          <ul className="mt-3 space-y-3">
+            {incompletos.map((m) => (
+              <li key={m.perfil_id} className="space-y-1 border-t border-borda pt-3">
+                <p className="font-bold">{m.perfis?.nome_completo || "(sem nome)"}</p>
+                <p className="text-sm text-gray-600">
+                  {m.perfis?.telefone ? mascararTelefone(m.perfis.telefone) : m.perfis?.email}
+                  {" · "}{ROTULO_ETAPA[m.etapa_cadastro ?? "dados"] ?? "cadastro começado"}
+                </p>
+                {m.atualizado_em && <p className="text-xs text-gray-500">Última alteração: {dataHora(m.atualizado_em)}</p>}
+                {m.motivo_recusa && <p className="text-sm">Corrigindo após recusa: {m.motivo_recusa}</p>}
               </li>
             ))}
           </ul>

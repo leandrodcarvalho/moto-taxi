@@ -1,5 +1,6 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
+export { cpfValido } from "@/lib/cpf";
 
 export const BUCKET_DOCUMENTOS = "documentos";
 export const DOCUMENTOS = {
@@ -68,6 +69,39 @@ export function camposPerfil(f: FormData) {
   };
 }
 
+const TIPO_POR_EXTENSAO: Record<string, string> = {
+  jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", webp: "image/webp",
+  heic: "image/heic", heif: "image/heic", pdf: "application/pdf",
+};
+
+/** Alguns celulares mandam o arquivo sem o tipo: nesse caso, usa a extensão do nome. */
+function tipoDoArquivo(arquivo: File): string {
+  if (arquivo.type) return arquivo.type === "image/heif" ? "image/heic" : arquivo.type;
+  const ext = arquivo.name.split(".").pop()?.toLowerCase() ?? "";
+  return TIPO_POR_EXTENSAO[ext] ?? "";
+}
+
+/** Envia um documento ao bucket privado e devolve o caminho salvo. */
+export async function enviarDocumento(
+  service: SupabaseClient,
+  tipo: TipoDocumento,
+  arquivo: File,
+  empresaId: string,
+  motoristaId: string,
+): Promise<string> {
+  const { rotulo } = DOCUMENTOS[tipo];
+  const contentType = tipoDoArquivo(arquivo);
+  if (!TIPOS_ACEITOS.includes(contentType)) throw new Error(`${rotulo}: envie imagem (JPG, PNG, WEBP) ou PDF`);
+  if (arquivo.size > TAMANHO_MAXIMO) throw new Error(`${rotulo}: o arquivo passa de 8 MB`);
+  const ext = arquivo.name.split(".").pop()?.toLowerCase().replace(/[^a-z0-9]/g, "") || "bin";
+  const caminho = `${empresaId}/${motoristaId}/${tipo}-${Date.now()}.${ext}`;
+  const { error } = await service.storage
+    .from(BUCKET_DOCUMENTOS)
+    .upload(caminho, arquivo, { contentType, upsert: false });
+  if (error) throw new Error(`${rotulo}: ${error.message}`);
+  return caminho;
+}
+
 /** Envia os documentos anexados ao bucket privado e devolve as colunas com os caminhos. */
 export async function enviarDocumentos(
   service: SupabaseClient,
@@ -76,18 +110,10 @@ export async function enviarDocumentos(
   motoristaId: string,
 ): Promise<Record<string, string>> {
   const caminhos: Record<string, string> = {};
-  for (const [tipo, { coluna, rotulo }] of Object.entries(DOCUMENTOS)) {
+  for (const [tipo, { coluna }] of Object.entries(DOCUMENTOS)) {
     const arquivo = f.get(tipo);
     if (!(arquivo instanceof File) || arquivo.size === 0) continue;
-    if (!TIPOS_ACEITOS.includes(arquivo.type)) throw new Error(`${rotulo}: envie imagem (JPG, PNG, WEBP) ou PDF`);
-    if (arquivo.size > TAMANHO_MAXIMO) throw new Error(`${rotulo}: o arquivo passa de 8 MB`);
-    const ext = arquivo.name.split(".").pop()?.toLowerCase().replace(/[^a-z0-9]/g, "") || "bin";
-    const caminho = `${empresaId}/${motoristaId}/${tipo}-${Date.now()}.${ext}`;
-    const { error } = await service.storage
-      .from(BUCKET_DOCUMENTOS)
-      .upload(caminho, arquivo, { contentType: arquivo.type, upsert: false });
-    if (error) throw new Error(`${rotulo}: ${error.message}`);
-    caminhos[coluna] = caminho;
+    caminhos[coluna] = await enviarDocumento(service, tipo as TipoDocumento, arquivo, empresaId, motoristaId);
   }
   return caminhos;
 }

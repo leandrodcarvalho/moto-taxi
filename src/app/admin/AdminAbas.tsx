@@ -12,6 +12,7 @@ import { MotoristasAdmin } from "./MotoristasAdmin";
 import { TarifasAdmin } from "./TarifasAdmin";
 import { ContratoAdmin } from "./ContratoAdmin";
 import { RelatoriosAdmin } from "./RelatoriosAdmin";
+import { ErrosAdmin } from "./ErrosAdmin";
 
 const SECOES = [
   "Corridas",
@@ -23,6 +24,7 @@ const SECOES = [
   "Recusas",
   "Contrato",
   "Configurações",
+  "Erros do app",
 ] as const;
 type Secao = (typeof SECOES)[number];
 
@@ -141,6 +143,7 @@ export function AdminAbas({ empresaId, configInicial }: { empresaId: string; con
       {secao === "Recargas" && <Recargas empresaId={empresaId} />}
       {secao === "Recusas" && <RecusasAdmin empresaId={empresaId} />}
       {secao === "Configurações" && <Configuracoes config={config} aoSalvar={recarregarConfig} />}
+      {secao === "Erros do app" && <ErrosAdmin />}
       </div>
     </div>
   );

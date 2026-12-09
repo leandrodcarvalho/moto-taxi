@@ -1,11 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Cabecalho } from "@/components/Cabecalho";
 import { criarClienteNavegador } from "@/lib/supabase/client";
-import { celularValido, normalizarCelular, type Canal } from "@/lib/contato";
+import { useEnvio } from "@/hooks/useEnvio";
+import { confirmarCodigo as conferirCodigo, criarConta, reenviarSms as pedirOutroSms } from "@/lib/codigoAuth";
+import { celularValido, type Canal } from "@/lib/contato";
 import { EMPRESA_SLUG } from "@/lib/empresa";
 import { mascararTelefone } from "@/lib/mascaras";
 import { CampoEndereco } from "@/components/CampoEndereco";
@@ -15,7 +16,6 @@ import { AvisoLimiteSms, textoEspera, useLimiteSms } from "@/components/LimiteSm
 type Etapa = "dados" | "codigo";
 
 export default function Cadastro() {
-  const router = useRouter();
   const supabase = criarClienteNavegador();
 
   const [canal, setCanal] = useState<Canal>("celular");
@@ -24,8 +24,7 @@ export default function Cadastro() {
   const [enderecoPonto, setEnderecoPonto] = useState<Ponto | null>(null);
   const [etapa, setEtapa] = useState<Etapa>("dados");
   const [codigo, setCodigo] = useState("");
-  const [erro, setErro] = useState<string | null>(null);
-  const [enviando, setEnviando] = useState(false);
+  const { enviando, erro, setErro, executar } = useEnvio("cadastro-cliente");
   const sms = useLimiteSms();
   const esperandoSms = canal === "celular" && sms.espera > 0;
 
@@ -38,18 +37,16 @@ export default function Cadastro() {
     setEtapa("dados");
   }
 
-  async function reenviarSms() {
-    setErro(null);
-    setEnviando(true);
-    const { error } = await supabase.auth.resend({ type: "sms", phone: normalizarCelular(contato) });
-    setEnviando(false);
-    if (error) return setErro(sms.tratarErro(error.message) ?? error.message);
-    sms.enviado();
+  function reenviarSms() {
+    executar("reenviar-sms", async () => {
+      const problema = await pedirOutroSms(supabase, contato);
+      if (problema) return void setErro(sms.tratarErro(problema) ?? problema);
+      sms.enviado();
+    });
   }
 
-  async function enviarCadastro(e: React.FormEvent<HTMLFormElement>) {
+  function enviarCadastro(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    setErro(null);
     const f = new FormData(e.currentTarget);
 
     const senha = String(f.get("senha"));
@@ -66,44 +63,27 @@ export default function Cadastro() {
       endereco_lng: enderecoPonto?.lng ?? null,
     };
 
-    setEnviando(true);
-    const { error } =
-      canal === "celular"
-        ? await supabase.auth.signUp({
-            phone: normalizarCelular(contato),
-            password: senha,
-            options: { data: dados },
-          })
-        : await supabase.auth.signUp({
-            email: contato.trim(),
-            password: senha,
-            options: { data: dados },
-          });
-    setEnviando(false);
-
-    if (error) {
-      const aviso = canal === "celular" ? sms.tratarErro(error.message) : null;
-      return setErro(aviso ?? error.message);
-    }
-    if (canal === "celular") sms.enviado();
-    setEtapa("codigo");
+    executar("criar-conta", async () => {
+      const problema = await criarConta(supabase, canal, contato, senha, dados);
+      if (problema) {
+        const aviso = canal === "celular" ? sms.tratarErro(problema) : null;
+        setErro(aviso ?? problema);
+        return;
+      }
+      if (canal === "celular") sms.enviado();
+      setEtapa("codigo");
+    });
   }
 
-  async function confirmarCodigo(e: React.FormEvent) {
+  function confirmarCodigo(e: React.FormEvent) {
     e.preventDefault();
-    setErro(null);
-    setEnviando(true);
-    const { error } =
-      canal === "celular"
-        ? await supabase.auth.verifyOtp({ phone: normalizarCelular(contato), token: codigo, type: "sms" })
-        : await supabase.auth.verifyOtp({ email: contato.trim(), token: codigo, type: "email" });
-
-    // O botão só volta a funcionar se der erro; no sucesso ele fica travado até a próxima tela abrir.
-    if (error) {
-      setEnviando(false);
-      return setErro("Código inválido ou expirado.");
-    }
-    router.replace("/solicitar");
+    executar("confirmar-codigo", async () => {
+      await conferirCodigo(supabase, canal, contato, codigo);
+      // Abre a próxima tela carregando a página inteira: mais seguro que a navegação interna,
+      // que podia ficar parada em "Confirmando..." com internet ruim ou app desatualizado.
+      window.location.href = "/solicitar";
+      return true;
+    });
   }
 
   return (
