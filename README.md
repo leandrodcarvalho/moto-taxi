@@ -1,7 +1,7 @@
-# Millênio Mobilidade
+# Millenio Mobilidade
 
 Sistema web para pedir e gerenciar corridas de moto-táxi em Avaré/SP.
-Primeiro cliente: **Millênio Mobilidade**. A base já é multi-empresa para atender outros moto-táxis no futuro.
+Primeiro cliente: **Millenio Mobilidade**. A base já é multi-empresa para atender outros moto-táxis no futuro.
 
 ## Stack
 
@@ -74,7 +74,7 @@ supabase/
   migrations/0001_inicial.sql   tabelas, regras de acesso (RLS), funções e tempo real
   migrations/0002_enterprise.sql  protocolo, recusas, saldo, extrato, contas e suporte
   migrations/0003_app.sql       tarifa dinâmica, mapas, distribuição, ficha do motorista, contrato e relatórios
-  seed.sql                      empresa Millênio Mobilidade e tarifas iniciais
+  seed.sql                      empresa Millenio Mobilidade e tarifas iniciais
 src/
   app/                          páginas e rotas de API
   components/                   marca, estrelas, status, trajeto

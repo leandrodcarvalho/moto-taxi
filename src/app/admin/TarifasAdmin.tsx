@@ -14,7 +14,7 @@ const reais = (n: number) => Number(n).toFixed(2).replace(".", ",");
 type Props = { empresaId: string; config: ConfigEmpresa; aoSalvar: () => void };
 
 /**
- * Seção "Tarifas": valor padrão por km, tarifa do ponto (porcentagem da Millênio), tarifa dinâmica agora,
+ * Seção "Tarifas": valor padrão por km, tarifa do ponto (porcentagem da Millenio), tarifa dinâmica agora,
  * horários com tarifa dinâmica e saldo pré-pago dos motoristas.
  */
 export function TarifasAdmin({ empresaId, config, aoSalvar }: Props) {
@@ -101,7 +101,7 @@ function ValorPorKm({ config, aoSalvar }: { config: ConfigEmpresa; aoSalvar: () 
   );
 }
 
-/** Porcentagem que a Millênio fica de cada corrida dos motoristas do tipo App. */
+/** Porcentagem que a Millenio fica de cada corrida dos motoristas do tipo App. */
 function TarifaDoPonto({ config, aoSalvar }: { config: ConfigEmpresa; aoSalvar: () => void }) {
   const { salvar, setErro, rodape } = useSalvar(aoSalvar);
 
@@ -118,7 +118,7 @@ function TarifaDoPonto({ config, aoSalvar }: { config: ConfigEmpresa; aoSalvar: 
     <form onSubmit={enviar} className="cartao space-y-4">
       <TituloComAjuda titulo="Tarifa do ponto">
         <span className="block">
-          Porcentagem que a Millênio fica de cada corrida feita por motorista do tipo App.
+          Porcentagem que a Millenio fica de cada corrida feita por motorista do tipo App.
           O cliente continua vendo o valor total; o motorista vê o valor que vai receber (o total menos esta porcentagem).
         </span>
         <span className="mt-2 block">Essa parte é descontada do saldo pré-pago do motorista App quando a corrida termina.</span>
@@ -126,12 +126,12 @@ function TarifaDoPonto({ config, aoSalvar }: { config: ConfigEmpresa; aoSalvar: 
       </TituloComAjuda>
       <div className="campos-alinhados sm:grid-cols-2">
         <div>
-          <label className="rotulo" htmlFor="pmil">Porcentagem da Millênio (%)</label>
+          <label className="rotulo" htmlFor="pmil">Porcentagem da Millenio (%)</label>
           <input id="pmil" name="percentual_millenio" className="campo" inputMode="decimal" required defaultValue={fmt(pct)} />
         </div>
       </div>
       <p className="text-xs text-gray-600">
-        Exemplo com o valor salvo: numa corrida de {formatarReais(exemplo)}, a Millênio fica com{" "}
+        Exemplo com o valor salvo: numa corrida de {formatarReais(exemplo)}, a Millenio fica com{" "}
         {formatarReais(Math.round(exemplo * pct) / 100)} e o motorista App recebe{" "}
         {formatarReais(exemplo - Math.round(exemplo * pct) / 100)}.
       </p>
@@ -199,7 +199,7 @@ function SaldoPrePago({ config, aoSalvar }: { config: ConfigEmpresa; aoSalvar: (
     <form onSubmit={enviar} className="cartao space-y-4">
       <TituloComAjuda titulo="Saldo pré-pago dos motoristas">
         <span className="block">
-          A cada corrida concluída por motorista do tipo App, a parte da Millênio (porcentagem da “Tarifa do ponto”)
+          A cada corrida concluída por motorista do tipo App, a parte da Millenio (porcentagem da “Tarifa do ponto”)
           é descontada do saldo dele. Quem fica sem saldo deixa de receber corridas.
         </span>
         <span className="mt-2 block">Motoristas do tipo Ponto não precisam de saldo e não têm desconto.</span>

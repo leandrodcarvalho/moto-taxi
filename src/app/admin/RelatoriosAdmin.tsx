@@ -60,7 +60,7 @@ export function RelatoriosAdmin() {
 
   function exportarCsv() {
     const linhas = [
-      ["Motorista", "Tipo", "Corridas concluídas", "Valor total (R$)", "Motorista recebeu (R$)", "Millênio (R$)", "Km", "Recusas", "Sem resposta", "Nota média"],
+      ["Motorista", "Tipo", "Corridas concluídas", "Valor total (R$)", "Motorista recebeu (R$)", "Millenio (R$)", "Km", "Recusas", "Sem resposta", "Nota média"],
       ...porMotorista.map((m) => [m.nome, rotuloTipo(m.categoria), m.concluidas, Number(m.valor_concluidas).toFixed(2).replace(".", ","),
         Number(m.valor_motorista).toFixed(2).replace(".", ","), Number(m.valor_millenio).toFixed(2).replace(".", ","),
         Number(m.km_concluidas).toFixed(1).replace(".", ","), m.recusas, m.sem_resposta, m.nota_media ?? ""]),
@@ -96,7 +96,7 @@ export function RelatoriosAdmin() {
         <Numero rotulo="Concluídas" valor={String(tot.concluidas)} />
         <Numero rotulo="Canceladas" valor={String(tot.canceladas)} />
         <Numero rotulo="Valor das concluídas" valor={formatarReais(tot.valor)} />
-        <Numero rotulo="Millênio recebeu" valor={formatarReais(tot.millenio)} />
+        <Numero rotulo="Millenio recebeu" valor={formatarReais(tot.millenio)} />
       </div>
 
       <section className="cartao overflow-x-auto p-0">
@@ -106,7 +106,7 @@ export function RelatoriosAdmin() {
               <th className="px-4 py-2">Período</th><th className="px-4 py-2 text-right">Pedidas</th>
               <th className="px-4 py-2 text-right">Concluídas</th><th className="px-4 py-2 text-right">Canceladas</th>
               <th className="px-4 py-2 text-right">Km</th><th className="px-4 py-2">Valor</th>
-              <th className="px-4 py-2 text-right">Millênio recebeu</th>
+              <th className="px-4 py-2 text-right">Millenio recebeu</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-borda">

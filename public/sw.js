@@ -1,5 +1,5 @@
-// Service worker do app Millênio Mobilidade: permite instalar o app e mostrar avisos de chamada.
-const CACHE = "millenio-v1";
+// Service worker do app Millenio Mobilidade: permite instalar o app e mostrar avisos de chamada.
+const CACHE = "millenio-v2";
 const OFFLINE = "/offline.html";
 
 self.addEventListener("install", (e) => {

@@ -1,4 +1,4 @@
-# Publicar o app Millênio no Google Play e na App Store
+# Publicar o app Millenio no Google Play e na App Store
 
 O app de celular fica nesta pasta (`celular/`). Ele é uma "casca" nativa feita com
 [Capacitor](https://capacitorjs.com) que abre o site **https://millenio.app.br** por dentro e
@@ -10,7 +10,7 @@ Só é preciso gerar uma nova versão do app quando mudar algo nativo (nome, íc
 
 | | |
 |---|---|
-| Nome na tela do celular | Millênio |
+| Nome na tela do celular | Millenio |
 | Identificador do app | `br.app.millenio` (não dá para trocar depois de publicado) |
 | Versão inicial | 1.0 |
 
@@ -74,7 +74,7 @@ atualizar o app). Depois cadastre no GitHub, em *Settings > Secrets and variable
 
 ### Publicar
 
-1. Play Console > **Criar app**: nome "Millênio Mobilidade", idioma Português (Brasil), App, Gratuito.
+1. Play Console > **Criar app**: nome "Millenio Mobilidade", idioma Português (Brasil), App, Gratuito.
 2. Preencha **Configurar o app** (o painel lista tudo):
    - Política de privacidade: `https://millenio.app.br/privacidade`
    - Exclusão de conta: `https://millenio.app.br/excluir-conta`
@@ -104,12 +104,12 @@ atualizar o app). Depois cadastre no GitHub, em *Settings > Secrets and variable
 ### Com Mac
 
 Instale o Xcode 26 ou mais novo, depois na pasta `celular`: `npm ci`, `npm run sincronizar`,
-`npm run ios`. No Xcode: *Signing & Capabilities* > escolha o time da Millênio, *Product > Archive*
+`npm run ios`. No Xcode: *Signing & Capabilities* > escolha o time da Millenio, *Product > Archive*
 e *Distribute App*.
 
 ### Publicar
 
-1. App Store Connect > **Apps > +**: nome "Millênio Mobilidade", pacote `br.app.millenio`,
+1. App Store Connect > **Apps > +**: nome "Millenio Mobilidade", pacote `br.app.millenio`,
    SKU `millenio`, idioma Português (Brasil).
 2. Preencha: descrição, palavras-chave, URL de suporte (`https://millenio.app.br`), URL da
    política de privacidade (`https://millenio.app.br/privacidade`), prints de iPhone 6,9"
@@ -128,7 +128,7 @@ e *Distribute App*.
 **Curta (até 80 letras):** Chame um moto-táxi em Avaré com preço na hora e acompanhe no mapa.
 
 **Completa:**
-> Millênio Mobilidade: tradição e confiança em todos os destinos!
+> Millenio Mobilidade: tradição e confiança em todos os destinos!
 >
 > Peça sua corrida de moto-táxi em Avaré/SP em poucos toques:
 > • Digite o endereço ou marque no mapa e veja o valor antes de pedir.

@@ -13,10 +13,10 @@ const barlow = Barlow_Condensed({
 });
 
 export const metadata: Metadata = {
-  title: "Millênio Mobilidade",
+  title: "Millenio Mobilidade",
   description: "Chame um moto-táxi em Avaré/SP. Tradição e confiança em todos os destinos!",
-  applicationName: "Millênio",
-  appleWebApp: { capable: true, title: "Millênio", statusBarStyle: "black-translucent" },
+  applicationName: "Millenio",
+  appleWebApp: { capable: true, title: "Millenio", statusBarStyle: "black-translucent" },
   icons: {
     icon: [{ url: "/icones/icone-192.png", sizes: "192x192", type: "image/png" }],
     apple: [{ url: "/icones/apple-touch-icon.png", sizes: "180x180" }],

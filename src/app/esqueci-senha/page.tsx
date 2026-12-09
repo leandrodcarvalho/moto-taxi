@@ -116,7 +116,7 @@ export default function EsqueciSenha() {
             {!porEmail && sms.esgotado && (
               <p className="rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm" role="alert">
                 Este celular já recebeu o número máximo de códigos por SMS. Use o e-mail da sua conta
-                ou fale com o suporte da Millênio.
+                ou fale com o suporte da Millenio.
               </p>
             )}
             <button className="botao-destaque w-full" disabled={enviando || esperandoSms || (!porEmail && sms.esgotado)}>

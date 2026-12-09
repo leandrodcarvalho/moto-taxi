@@ -56,12 +56,12 @@ export type Corrida = {
   valor_millenio: number | null;
 };
 
-/** Valor que fica com o motorista: o valor da corrida menos a parte da Millênio (só motorista App). */
+/** Valor que fica com o motorista: o valor da corrida menos a parte da Millenio (só motorista App). */
 export function valorDoMotorista(c: Pick<Corrida, "valor_estimado" | "valor_millenio">): number {
   return Math.round((Number(c.valor_estimado) - Number(c.valor_millenio ?? 0)) * 100) / 100;
 }
 
-/** Categoria do motorista: só a central vê. "app" paga a porcentagem da Millênio; "ponto" não. */
+/** Categoria do motorista: só a central vê. "app" paga a porcentagem da Millenio; "ponto" não. */
 export type CategoriaMotorista = "app" | "ponto";
 
 export const ROTULO_CATEGORIA: Record<CategoriaMotorista, string> = {

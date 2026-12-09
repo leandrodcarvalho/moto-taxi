@@ -203,7 +203,7 @@ function NovaCorrida({ aoCriar, enderecoCasa }: { aoCriar: () => void; enderecoC
     <div className="space-y-4">
       <div className="overflow-hidden rounded-2xl bg-gradient-to-br from-preto via-verde-escuro to-verde p-5 text-white">
         <h1 className="titulo-marca text-4xl">
-          Chame a <span className="text-limao">Millênio</span>
+          Chame a <span className="text-limao">Millenio</span>
         </h1>
       </div>
 

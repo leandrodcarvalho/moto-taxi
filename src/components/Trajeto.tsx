@@ -3,7 +3,7 @@ import { ROTULO_PAGAMENTO, valorDoMotorista, type Corrida } from "@/lib/tipos";
 
 /**
  * Origem, destino, valor e pagamento da corrida.
- * `paraMotorista`: mostra o valor que o motorista recebe (total menos a parte da Millênio).
+ * `paraMotorista`: mostra o valor que o motorista recebe (total menos a parte da Millenio).
  */
 export function Trajeto({ corrida, paraMotorista = false }: { corrida: Corrida; paraMotorista?: boolean }) {
   const km = `${Number(corrida.distancia_km).toFixed(1)} km`;
