@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Barlow_Condensed, Inter } from "next/font/google";
+import { CapturarErros } from "@/components/CapturarErros";
 import { RegistrarApp } from "@/components/RegistrarApp";
 import { Rodape } from "@/components/Rodape";
 import "./globals.css";
@@ -41,6 +42,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         {children}
         <Rodape />
         <RegistrarApp />
+        <CapturarErros />
       </body>
     </html>
   );

@@ -21,13 +21,20 @@ export default async function PaginaSolicitar() {
         {situacao === "pendente" && (
           <p className="rounded-xl border-2 border-amarelo bg-amarelo/10 px-4 py-3 text-sm">
             ⏳ Seu cadastro de motorista está <strong>em análise</strong> pela central. Você será liberado
-            como motorista assim que for aprovado.
+            como motorista assim que for aprovado.{" "}
+            <Link href="/quero-ser-motorista" className="font-bold text-verde underline">Acompanhar</Link>
           </p>
         )}
         {situacao === "recusado" && (
           <p className="rounded-xl border-2 border-amarelo bg-amarelo/10 px-4 py-3 text-sm">
             Seu cadastro de motorista não foi aprovado.{" "}
-            <Link href="/quero-ser-motorista" className="font-bold text-verde underline">Ver motivo e reenviar</Link>
+            <Link href="/quero-ser-motorista" className="font-bold text-verde underline">Ver motivo e corrigir</Link>
+          </p>
+        )}
+        {situacao === "rascunho" && (
+          <p className="rounded-xl border-2 border-amarelo bg-amarelo/10 px-4 py-3 text-sm">
+            Seu cadastro de motorista ainda não foi terminado.{" "}
+            <Link href="/quero-ser-motorista" className="font-bold text-verde underline">Continuar de onde parei</Link>
           </p>
         )}
         {!situacao && (

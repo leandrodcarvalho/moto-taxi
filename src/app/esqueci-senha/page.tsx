@@ -4,6 +4,9 @@ import Link from "next/link";
 import { useState } from "react";
 import { Cabecalho } from "@/components/Cabecalho";
 import { textoEspera, useLimiteSms } from "@/components/LimiteSms";
+import { useEnvio } from "@/hooks/useEnvio";
+import { confirmarCodigo } from "@/lib/codigoAuth";
+import { comTempoLimite } from "@/lib/rede";
 import { criarClienteNavegador } from "@/lib/supabase/client";
 import { celularValido, normalizarCelular } from "@/lib/contato";
 import { mascararCelularOuEmail } from "@/lib/mascaras";
@@ -19,8 +22,7 @@ export default function EsqueciSenha() {
   const [etapa, setEtapa] = useState<Etapa>("contato");
   const [login, setLogin] = useState("");
   const [codigo, setCodigo] = useState("");
-  const [erro, setErro] = useState<string | null>(null);
-  const [enviando, setEnviando] = useState(false);
+  const { enviando, erro, setErro, executar } = useEnvio("esqueci-senha");
   const sms = useLimiteSms();
 
   const porEmail = login.includes("@");
@@ -29,9 +31,10 @@ export default function EsqueciSenha() {
   async function pedirCodigo() {
     const usuario = login.trim();
     if (!porEmail && !celularValido(usuario)) return "Informe o celular com DDD ou o e-mail da sua conta.";
-    const { error } = porEmail
-      ? await supabase.auth.resetPasswordForEmail(usuario)
-      : await supabase.auth.signInWithOtp({ phone: normalizarCelular(usuario), options: { shouldCreateUser: false } });
+    const pedido: Promise<{ error: { message: string } | null }> = porEmail
+      ? supabase.auth.resetPasswordForEmail(usuario)
+      : supabase.auth.signInWithOtp({ phone: normalizarCelular(usuario), options: { shouldCreateUser: false } });
+    const { error } = await comTempoLimite(pedido, 30_000);
     if (!error) {
       if (!porEmail) sms.enviado();
       return null;
@@ -47,53 +50,45 @@ export default function EsqueciSenha() {
     return "Não foi possível enviar o código agora. Tente de novo em instantes.";
   }
 
-  async function enviarContato(e: React.FormEvent) {
+  function enviarContato(e: React.FormEvent) {
     e.preventDefault();
-    setErro(null);
-    setEnviando(true);
-    const problema = await pedirCodigo();
-    setEnviando(false);
-    if (problema !== null) return setErro(problema || null);
-    setCodigo("");
-    setEtapa("codigo");
+    executar("pedir-codigo", async () => {
+      const problema = await pedirCodigo();
+      if (problema !== null) return void setErro(problema || null);
+      setCodigo("");
+      setEtapa("codigo");
+    });
   }
 
-  async function reenviar() {
-    setErro(null);
-    setEnviando(true);
-    const problema = await pedirCodigo();
-    setEnviando(false);
-    if (problema) setErro(problema);
+  function reenviar() {
+    executar("reenviar-codigo", async () => {
+      const problema = await pedirCodigo();
+      if (problema) setErro(problema);
+    });
   }
 
-  async function trocarSenha(e: React.FormEvent<HTMLFormElement>) {
+  function trocarSenha(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    setErro(null);
     const f = new FormData(e.currentTarget);
     const senha = String(f.get("senha"));
     if (senha.length < 6) return setErro("A senha precisa de 6 caracteres ou mais.");
     if (senha !== String(f.get("confirmar"))) return setErro("As senhas não conferem.");
 
-    setEnviando(true);
-    const usuario = login.trim();
-    const { error: erroCodigo } = porEmail
-      ? await supabase.auth.verifyOtp({ email: usuario, token: codigo, type: "recovery" })
-      : await supabase.auth.verifyOtp({ phone: normalizarCelular(usuario), token: codigo, type: "sms" });
-    if (erroCodigo) {
-      setEnviando(false);
-      return setErro("Código inválido ou expirado.");
-    }
-    const { error } = await supabase.auth.updateUser({ password: senha });
-    if (error) {
-      setEnviando(false);
-      return setErro(
-        /different from the old/i.test(error.message)
-          ? "A senha nova precisa ser diferente da antiga."
-          : "Não foi possível trocar a senha. Tente de novo.",
-      );
-    }
-    // Deu certo: a pessoa já entra na conta com a senha nova.
-    window.location.href = "/auth/redirecionar";
+    executar("confirmar-codigo", async () => {
+      await confirmarCodigo(supabase, porEmail ? "email" : "celular", login.trim(), codigo, "recuperacao");
+      const { error } = await comTempoLimite(supabase.auth.updateUser({ password: senha }), 30_000);
+      if (error) {
+        setErro(
+          /different from the old/i.test(error.message)
+            ? "A senha nova precisa ser diferente da antiga."
+            : "Não foi possível trocar a senha. Tente de novo.",
+        );
+        return;
+      }
+      // Deu certo: a pessoa já entra na conta com a senha nova (carrega a página inteira, sem travar).
+      window.location.href = "/auth/redirecionar";
+      return true;
+    });
   }
 
   return (

@@ -23,6 +23,10 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
   const { data: perfil } = await service.from("perfis").select("papel").eq("id", id).single();
   if (perfil?.papel === "admin") return NextResponse.json({ erro: "Esta conta é de administrador" }, { status: 409 });
 
+  if (m.situacao === "rascunho") {
+    return NextResponse.json({ erro: "Este cadastro ainda não foi terminado pelo motorista" }, { status: 409 });
+  }
+
   const agora = new Date().toISOString();
   if (acao === "aprovar") {
     const { error: e1 } = await service.from("motoristas")
