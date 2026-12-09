@@ -87,7 +87,9 @@ src/
 1. Crie um projeto no [Supabase](https://supabase.com) e rode no SQL Editor, nesta ordem: `supabase/migrations/0001_inicial.sql`, `supabase/seed.sql`, `supabase/migrations/0002_enterprise.sql` e `supabase/migrations/0003_app.sql`.
    Em um banco que já existe, rode só as migrações novas, **antes** de publicar o código que depende delas.
 2. Em **Authentication > Providers**:
-   - **Email**: ative "Confirm email" e, em **Email Templates > Confirm signup**, use `{{ .Token }}` para enviar o código de 6 dígitos.
+   - **Email**: ative "Confirm email" e, em **Email Templates > Confirm signup**, use `{{ .Token }}` para enviar o código de 6 dígitos
+     (modelo pronto em `supabase/templates/confirmacao.html`). Para o "Esqueci minha senha", cole
+     `supabase/templates/recuperar-senha.html` em **Email Templates > Reset Password** (também usa `{{ .Token }}`).
    - **Phone**: ative o provedor Phone e "Enable phone confirmations". O SMS não sai pela Twilio: em
      **Authentication > Hooks**, crie um **Send SMS hook** do tipo HTTPS apontando para `https://<seu-app>/api/auth/sms`
      e gere o segredo. O app envia o SMS pela **Comtele** (`src/lib/sms.ts`); para trocar de serviço, mude só esse arquivo.

@@ -14,13 +14,14 @@ const reais = (n: number) => Number(n).toFixed(2).replace(".", ",");
 type Props = { empresaId: string; config: ConfigEmpresa; aoSalvar: () => void };
 
 /**
- * Seção "Tarifas": valor padrão por km, tarifa dinâmica agora,
+ * Seção "Tarifas": valor padrão por km, tarifa do ponto (porcentagem da Millênio), tarifa dinâmica agora,
  * horários com tarifa dinâmica e saldo pré-pago dos motoristas.
  */
 export function TarifasAdmin({ empresaId, config, aoSalvar }: Props) {
   return (
     <div className="grid gap-6 lg:grid-cols-2 [&>*]:min-w-0">
       <ValorPorKm config={config} aoSalvar={aoSalvar} />
+      <TarifaDoPonto config={config} aoSalvar={aoSalvar} />
       <DinamicaAgora config={config} aoSalvar={aoSalvar} />
       <RegrasTarifa empresaId={empresaId} />
       <SaldoPrePago config={config} aoSalvar={aoSalvar} />
@@ -94,6 +95,44 @@ function ValorPorKm({ config, aoSalvar }: { config: ConfigEmpresa; aoSalvar: () 
       </div>
       <p className="text-xs text-gray-600">
         Exemplo com os valores salvos: uma corrida de 5 km sai por {formatarReais(exemplo)} (sem tarifa dinâmica).
+      </p>
+      {rodape}
+    </form>
+  );
+}
+
+/** Porcentagem que a Millênio fica de cada corrida dos motoristas do tipo App. */
+function TarifaDoPonto({ config, aoSalvar }: { config: ConfigEmpresa; aoSalvar: () => void }) {
+  const { salvar, setErro, rodape } = useSalvar(aoSalvar);
+
+  function enviar(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const pct = num(new FormData(e.currentTarget).get("percentual_millenio") || "0");
+    if (!(pct >= 0 && pct <= 100)) return setErro("A porcentagem deve ficar entre 0 e 100");
+    salvar(() => criarClienteNavegador().rpc("atualizar_percentual_millenio", { p_percentual: pct }));
+  }
+
+  const pct = Number(config.percentual_millenio ?? 0);
+  const exemplo = 20;
+  return (
+    <form onSubmit={enviar} className="cartao space-y-4">
+      <TituloComAjuda titulo="Tarifa do ponto">
+        <span className="block">
+          Porcentagem que a Millênio fica de cada corrida feita por motorista do tipo App.
+          O cliente continua vendo o valor total; o motorista vê o valor que vai receber (o total menos esta porcentagem).
+        </span>
+        <span className="mt-2 block">Não vale para motoristas do tipo Ponto: eles recebem o valor total.</span>
+      </TituloComAjuda>
+      <div className="campos-alinhados sm:grid-cols-2">
+        <div>
+          <label className="rotulo" htmlFor="pmil">Porcentagem da Millênio (%)</label>
+          <input id="pmil" name="percentual_millenio" className="campo" inputMode="decimal" required defaultValue={fmt(pct)} />
+        </div>
+      </div>
+      <p className="text-xs text-gray-600">
+        Exemplo com o valor salvo: numa corrida de {formatarReais(exemplo)}, a Millênio fica com{" "}
+        {formatarReais(Math.round(exemplo * pct) / 100)} e o motorista App recebe{" "}
+        {formatarReais(exemplo - Math.round(exemplo * pct) / 100)}.
       </p>
       {rodape}
     </form>

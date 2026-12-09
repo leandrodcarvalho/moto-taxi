@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { criarClienteAdmin } from "@/lib/supabase/server";
 import { exigirAdminApi } from "@/lib/adminApi";
-import { camposMotorista, camposPerfil, enviarDocumentos } from "@/lib/cadastroMotorista";
+import { camposMotorista, camposPerfil, categoriaMotorista, enviarDocumentos } from "@/lib/cadastroMotorista";
 
 /** Atualiza dados, situação (ativo) e documentos de um motorista da empresa. O saldo não muda aqui. */
 export async function PATCH(request: Request, { params }: { params: Promise<{ id: string }> }) {
@@ -20,12 +20,16 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
   if (!perfil.nome_completo || !moto.marca || !moto.modelo || !moto.cor || !moto.placa) {
     return NextResponse.json({ erro: "Nome e dados da moto são obrigatórios" }, { status: 400 });
   }
+  if (!(moto.formas_pagamento as string[]).length) {
+    return NextResponse.json({ erro: "Marque pelo menos uma forma de pagamento que o motorista aceita" }, { status: 400 });
+  }
+  const categoria = f.has("categoria") ? { categoria: categoriaMotorista(f) } : {};
 
   try {
     const docs = await enviarDocumentos(service, f, admin.empresaId, id);
     const { error: e1 } = await service.from("perfis").update(perfil).eq("id", id);
     if (e1) throw e1;
-    const { error: e2 } = await service.from("motoristas").update({ ...moto, ...docs }).eq("perfil_id", id);
+    const { error: e2 } = await service.from("motoristas").update({ ...moto, ...categoria, ...docs }).eq("perfil_id", id);
     if (e2) throw e2;
   } catch (e) {
     return NextResponse.json({ erro: (e as Error).message }, { status: 422 });

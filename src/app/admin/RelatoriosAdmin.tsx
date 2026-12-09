@@ -6,8 +6,10 @@ import { formatarReais } from "@/lib/preco";
 import { criarClienteNavegador } from "@/lib/supabase/client";
 
 type Agrupar = "day" | "week" | "month";
-type LinhaPeriodo = { periodo: string; corridas: number; concluidas: number; canceladas: number; valor_concluidas: number; km_concluidas: number };
-type LinhaMotorista = { motorista_id: string; nome: string; concluidas: number; valor_concluidas: number; km_concluidas: number; recusas: number; sem_resposta: number; nota_media: number | null };
+type LinhaPeriodo = { periodo: string; corridas: number; concluidas: number; canceladas: number; valor_concluidas: number; km_concluidas: number; valor_millenio: number };
+type LinhaMotorista = { motorista_id: string; nome: string; categoria: "app" | "ponto"; concluidas: number; valor_concluidas: number; valor_motorista: number; valor_millenio: number; km_concluidas: number; recusas: number; sem_resposta: number; nota_media: number | null };
+
+const rotuloTipo = (c: string | null) => (c === "ponto" ? "Ponto" : "App");
 
 const hojeSP = () => new Date().toLocaleDateString("en-CA", { timeZone: "America/Sao_Paulo" });
 function menosDias(iso: string, dias: number) {
@@ -46,8 +48,9 @@ export function RelatoriosAdmin() {
 
   const tot = periodos.reduce(
     (s, p) => ({ corridas: s.corridas + Number(p.corridas), concluidas: s.concluidas + Number(p.concluidas),
-      canceladas: s.canceladas + Number(p.canceladas), valor: s.valor + Number(p.valor_concluidas), km: s.km + Number(p.km_concluidas) }),
-    { corridas: 0, concluidas: 0, canceladas: 0, valor: 0, km: 0 },
+      canceladas: s.canceladas + Number(p.canceladas), valor: s.valor + Number(p.valor_concluidas), km: s.km + Number(p.km_concluidas),
+      millenio: s.millenio + Number(p.valor_millenio ?? 0) }),
+    { corridas: 0, concluidas: 0, canceladas: 0, valor: 0, km: 0, millenio: 0 },
   );
   const maxValor = Math.max(1, ...periodos.map((p) => Number(p.valor_concluidas)));
   const rotuloPeriodo = (iso: string) =>
@@ -57,8 +60,9 @@ export function RelatoriosAdmin() {
 
   function exportarCsv() {
     const linhas = [
-      ["Motorista", "Corridas concluídas", "Valor (R$)", "Km", "Recusas", "Sem resposta", "Nota média"],
-      ...porMotorista.map((m) => [m.nome, m.concluidas, Number(m.valor_concluidas).toFixed(2).replace(".", ","),
+      ["Motorista", "Tipo", "Corridas concluídas", "Valor total (R$)", "Motorista recebeu (R$)", "Millênio (R$)", "Km", "Recusas", "Sem resposta", "Nota média"],
+      ...porMotorista.map((m) => [m.nome, rotuloTipo(m.categoria), m.concluidas, Number(m.valor_concluidas).toFixed(2).replace(".", ","),
+        Number(m.valor_motorista).toFixed(2).replace(".", ","), Number(m.valor_millenio).toFixed(2).replace(".", ","),
         Number(m.km_concluidas).toFixed(1).replace(".", ","), m.recusas, m.sem_resposta, m.nota_media ?? ""]),
     ];
     const csv = "﻿" + linhas.map((l) => l.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(";")).join("\n");
@@ -87,11 +91,12 @@ export function RelatoriosAdmin() {
       </div>
       {erro && <p className="text-sm text-red-700">{erro}</p>}
 
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
         <Numero rotulo="Corridas pedidas" valor={String(tot.corridas)} />
         <Numero rotulo="Concluídas" valor={String(tot.concluidas)} />
         <Numero rotulo="Canceladas" valor={String(tot.canceladas)} />
         <Numero rotulo="Valor das concluídas" valor={formatarReais(tot.valor)} />
+        <Numero rotulo="Millênio recebeu" valor={formatarReais(tot.millenio)} />
       </div>
 
       <section className="cartao overflow-x-auto p-0">
@@ -101,6 +106,7 @@ export function RelatoriosAdmin() {
               <th className="px-4 py-2">Período</th><th className="px-4 py-2 text-right">Pedidas</th>
               <th className="px-4 py-2 text-right">Concluídas</th><th className="px-4 py-2 text-right">Canceladas</th>
               <th className="px-4 py-2 text-right">Km</th><th className="px-4 py-2">Valor</th>
+              <th className="px-4 py-2 text-right">Millênio recebeu</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-borda">
@@ -117,9 +123,10 @@ export function RelatoriosAdmin() {
                     <span className="whitespace-nowrap font-semibold">{formatarReais(Number(p.valor_concluidas))}</span>
                   </div>
                 </td>
+                <td className="px-4 py-2 text-right font-semibold whitespace-nowrap text-verde">{formatarReais(Number(p.valor_millenio ?? 0))}</td>
               </tr>
             ))}
-            {periodos.length === 0 && <tr><td colSpan={6} className="px-4 py-4 text-center text-gray-600">Sem corridas no período.</td></tr>}
+            {periodos.length === 0 && <tr><td colSpan={7} className="px-4 py-4 text-center text-gray-600">Sem corridas no período.</td></tr>}
           </tbody>
         </table>
       </section>
@@ -132,8 +139,8 @@ export function RelatoriosAdmin() {
         <table className="w-full text-left text-sm">
           <thead className="bg-preto text-xs uppercase text-white">
             <tr>
-              <th className="px-4 py-2">Motorista</th><th className="px-4 py-2 text-right">Corridas</th>
-              <th className="px-4 py-2 text-right">Valor</th><th className="px-4 py-2 text-right">Km</th>
+              <th className="px-4 py-2">Motorista</th><th className="px-4 py-2">Tipo</th><th className="px-4 py-2 text-right">Corridas</th>
+              <th className="px-4 py-2 text-right">Motorista recebeu</th><th className="px-4 py-2 text-right">Km</th>
               <th className="px-4 py-2 text-right">Recusas</th><th className="px-4 py-2 text-right">Sem resposta</th>
               <th className="px-4 py-2 text-right">Nota</th>
             </tr>
@@ -142,8 +149,14 @@ export function RelatoriosAdmin() {
             {porMotorista.map((m) => (
               <tr key={m.motorista_id}>
                 <td className="px-4 py-2 font-semibold">{m.nome}</td>
+                <td className="px-4 py-2">{rotuloTipo(m.categoria)}</td>
                 <td className="px-4 py-2 text-right">{m.concluidas}</td>
-                <td className="px-4 py-2 text-right whitespace-nowrap">{formatarReais(Number(m.valor_concluidas))}</td>
+                <td className="px-4 py-2 text-right whitespace-nowrap">
+                  {formatarReais(Number(m.valor_motorista))}
+                  {Number(m.valor_millenio) > 0 && (
+                    <span className="block text-xs text-gray-600">de {formatarReais(Number(m.valor_concluidas))}</span>
+                  )}
+                </td>
                 <td className="px-4 py-2 text-right">{Number(m.km_concluidas).toFixed(1).replace(".", ",")}</td>
                 <td className="px-4 py-2 text-right">{m.recusas}</td>
                 <td className="px-4 py-2 text-right">{m.sem_resposta}</td>

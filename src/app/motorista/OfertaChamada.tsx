@@ -7,8 +7,8 @@ import { Trajeto } from "@/components/Trajeto";
 import { useTempoRealCorridas } from "@/hooks/useTempoReal";
 import { formatarReais } from "@/lib/preco";
 import { criarClienteNavegador } from "@/lib/supabase/client";
-import type { Corrida } from "@/lib/tipos";
-import { avisarChamada } from "./avisos";
+import { valorDoMotorista, type Corrida } from "@/lib/tipos";
+import { avisarChamada, tocarChamada } from "./avisos";
 
 type Oferta = Corrida & { cliente: { nome_completo: string } | null; media: number | null };
 
@@ -32,14 +32,15 @@ export function OfertaChamada({ motoristaId, aoAceitar }: { motoristaId: string;
       .order("oferta_expira_em")
       .limit(1)
       .maybeSingle();
-    if (!data) { setOferta(null); return; }
+    if (!data) { setOferta(null); setRestante(0); return; }
     const { data: media } = await supabase.rpc("media_avaliacao", { p_perfil: data.cliente_id });
     const nova = { ...(data as Corrida & { cliente: { nome_completo: string } | null }), media };
     setOferta(nova);
+    setRestante(Math.max(0, Math.round((new Date(nova.oferta_expira_em!).getTime() - Date.now()) / 1000)));
     if (avisada.current !== nova.id) {
       avisada.current = nova.id;
       setRecusando(false); setMotivo(""); setErro(null);
-      avisarChamada("Nova chamada de moto-táxi", `${formatarReais(Number(nova.valor_estimado))} · ${nova.origem_endereco}`);
+      avisarChamada("Nova chamada de moto-táxi", `${formatarReais(valorDoMotorista(nova))} · ${nova.origem_endereco}`);
     }
   }, [supabase, motoristaId]);
 
@@ -58,6 +59,14 @@ export function OfertaChamada({ motoristaId, aoAceitar }: { motoristaId: string;
     const v = setInterval(carregar, 15000);
     return () => { clearInterval(t); clearInterval(v); };
   }, [oferta, carregar, supabase]);
+
+  // O som da chamada fica tocando enquanto ela está disponível para aceitar ou recusar.
+  const tocando = !!oferta && restante > 0;
+  const idOferta = oferta?.id;
+  useEffect(() => {
+    if (!tocando || !idOferta) return;
+    return tocarChamada();
+  }, [tocando, idOferta]);
 
   if (!oferta) return null;
 
@@ -86,7 +95,7 @@ export function OfertaChamada({ motoristaId, aoAceitar }: { motoristaId: string;
       <p className="font-bold">{oferta.cliente?.nome_completo}</p>
       <MediaNota media={oferta.media} />
       <Protocolo numero={oferta.protocolo} />
-      <Trajeto corrida={oferta} />
+      <Trajeto corrida={oferta} paraMotorista />
       {erro && <p className="text-sm text-red-700">{erro}</p>}
       {!recusando ? (
         <div className="grid grid-cols-2 gap-2">

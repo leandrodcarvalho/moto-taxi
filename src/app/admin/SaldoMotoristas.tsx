@@ -12,6 +12,7 @@ type Linha = {
   placa: string;
   ativo: boolean;
   saldo: number;
+  categoria: "app" | "ponto" | null;
   perfis: { nome_completo: string; telefone: string | null } | null;
 };
 
@@ -27,7 +28,7 @@ export function SaldoMotoristas({ empresaId, config }: { empresaId: string; conf
   const carregar = useCallback(async () => {
     const { data } = await supabase
       .from("motoristas")
-      .select("perfil_id, modelo, placa, ativo, saldo, perfis(nome_completo, telefone)")
+      .select("perfil_id, modelo, placa, ativo, saldo, categoria, perfis(nome_completo, telefone)")
       .eq("empresa_id", empresaId)
       .eq("situacao", "aprovado");
     const lista = (data ?? []) as unknown as Linha[];
@@ -39,7 +40,9 @@ export function SaldoMotoristas({ empresaId, config }: { empresaId: string; conf
   useEffect(() => { carregar(); }, [carregar]);
 
   const total = linhas.reduce((s, l) => s + Number(l.saldo), 0);
-  const bloqueados = linhas.filter((l) => Number(l.saldo) <= 0).length;
+  // Motorista do ponto não precisa de saldo, então nunca fica bloqueado.
+  const ehPonto = (l: Linha) => l.categoria === "ponto";
+  const bloqueados = linhas.filter((l) => !ehPonto(l) && Number(l.saldo) <= 0).length;
   const regra = [
     Number(config.desconto_percentual) > 0 && `${Number(config.desconto_percentual)}% do valor`,
     Number(config.desconto_fixo) > 0 && formatarReais(Number(config.desconto_fixo)),
@@ -72,14 +75,14 @@ export function SaldoMotoristas({ empresaId, config }: { empresaId: string; conf
           </thead>
           <tbody className="divide-y divide-borda">
             {linhas.map((l) => {
-              const sem = Number(l.saldo) <= 0;
+              const sem = !ehPonto(l) && Number(l.saldo) <= 0;
               const aberto = acao?.motorista === l.perfil_id;
               return (
                 <Fragment key={l.perfil_id}>
                   <tr>
                     <td className="px-4 py-2">
                       <p className="font-bold">{l.perfis?.nome_completo}</p>
-                      <p className="text-gray-600">{l.modelo} · {l.placa}</p>
+                      <p className="text-gray-600">{l.modelo} · {l.placa} · {ehPonto(l) ? "Ponto" : "App"}</p>
                     </td>
                     <td className={`px-4 py-2 text-right font-bold whitespace-nowrap ${sem ? "text-red-700" : "text-verde"}`}>
                       {formatarReais(Number(l.saldo))}
@@ -88,7 +91,7 @@ export function SaldoMotoristas({ empresaId, config }: { empresaId: string; conf
                       {!l.ativo ? "Inativo" : sem && config.controle_saldo ? (
                         <span className="rounded-full bg-red-100 px-2 py-0.5 text-xs font-bold text-red-800">Bloqueado</span>
                       ) : (
-                        <span className="rounded-full bg-limao/40 px-2 py-0.5 text-xs font-bold">Liberado</span>
+                        <span className="rounded-full bg-limao/40 px-2 py-0.5 text-xs font-bold">{ehPonto(l) ? "Ponto (sem saldo)" : "Liberado"}</span>
                       )}
                     </td>
                     <td className="px-4 py-2">
@@ -206,7 +209,7 @@ function Lancamento({ tipo, motoristaId, aoLancar }: { tipo: "recarga" | "ajuste
       {erro && <p className="text-sm text-red-700 sm:col-span-4">{erro}</p>}
       <p className="text-xs text-gray-600 sm:col-span-4">
         {tipo === "recarga"
-          ? "A recarga entra no extrato do motorista e em contas a receber como recebida."
+          ? "A recarga entra no extrato do motorista e na seção Recargas."
           : "Os lançamentos não podem ser apagados. Para corrigir, faça um novo ajuste."}
       </p>
     </form>

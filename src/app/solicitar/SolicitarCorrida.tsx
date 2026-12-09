@@ -165,6 +165,7 @@ export function SolicitarCorrida({ clienteId }: { clienteId: string }) {
 function NovaCorrida({ aoCriar, enderecoCasa }: { aoCriar: () => void; enderecoCasa: EnderecoSalvo | null }) {
   const [origem, setOrigem] = useState("");
   const [destino, setDestino] = useState("");
+  const [referencia, setReferencia] = useState("");
   const [origemPonto, setOrigemPonto] = useState<Ponto | null>(null);
   const [destinoPonto, setDestinoPonto] = useState<Ponto | null>(null);
   const [estimativa, setEstimativa] = useState<Estimativa | null>(null);
@@ -190,7 +191,7 @@ function NovaCorrida({ aoCriar, enderecoCasa }: { aoCriar: () => void; enderecoC
     const r = await fetch(url, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ origem, destino, origemPonto, destinoPonto, formaPagamento: pagamento }),
+      body: JSON.stringify({ origem, destino, origemPonto, destinoPonto, formaPagamento: pagamento, referencia }),
     });
     const corpo = await r.json();
     setOcupado(false);
@@ -224,6 +225,12 @@ function NovaCorrida({ aoCriar, enderecoCasa }: { aoCriar: () => void; enderecoC
         <CampoEndereco id="origem" rotulo="De onde você sai?" valor={origem} perto={perto} salvo={enderecoCasa}
           aoDigitar={(t) => { setOrigem(t); setOrigemPonto(null); setEstimativa(null); }}
           aoEscolher={(t, p) => { setOrigem(t); setOrigemPonto(p); setEstimativa(null); }} />
+        <div>
+          <label className="rotulo" htmlFor="referencia">Referência (opcional)</label>
+          <input id="referencia" className="campo" maxLength={200} value={referencia}
+            placeholder="Ex.: portão azul, em frente à padaria"
+            onChange={(e) => setReferencia(e.target.value)} />
+        </div>
         <CampoEndereco id="destino" rotulo="Para onde vai?" valor={destino} perto={perto} salvo={enderecoCasa}
           aoDigitar={(t) => { setDestino(t); setDestinoPonto(null); setEstimativa(null); }}
           aoEscolher={(t, p) => { setDestino(t); setDestinoPonto(p); setEstimativa(null); }} />

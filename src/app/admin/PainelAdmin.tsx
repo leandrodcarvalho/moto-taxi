@@ -7,7 +7,7 @@ import { Trajeto } from "@/components/Trajeto";
 import { useTempoRealCorridas } from "@/hooks/useTempoReal";
 import { criarClienteNavegador } from "@/lib/supabase/client";
 import { formatarReais } from "@/lib/preco";
-import type { Corrida, StatusCorrida } from "@/lib/tipos";
+import { ROTULO_CATEGORIA, type CategoriaMotorista, type Corrida, type StatusCorrida } from "@/lib/tipos";
 import { mascararTelefone } from "@/lib/mascaras";
 
 type Pessoa = { nome_completo: string; telefone: string | null } | null;
@@ -20,6 +20,8 @@ type MotoristaLista = {
   placa: string;
   ativo: boolean;
   saldo: number;
+  categoria: CategoriaMotorista | null;
+  formas_pagamento: string[] | null;
   perfis: { nome_completo: string; telefone: string | null } | null;
 };
 
@@ -70,7 +72,7 @@ export function PainelAdmin({
   const carregarMotoristas = useCallback(async () => {
     const { data } = await supabase
       .from("motoristas")
-      .select("perfil_id, marca, modelo, cor, placa, ativo, saldo, perfis(nome_completo, telefone)")
+      .select("perfil_id, marca, modelo, cor, placa, ativo, saldo, categoria, formas_pagamento, perfis(nome_completo, telefone)")
       .eq("empresa_id", empresaId)
       .eq("situacao", "aprovado");
     setMotoristas((data ?? []) as unknown as MotoristaLista[]);
@@ -89,7 +91,10 @@ export function PainelAdmin({
   const filtradas = termo ? corridas.filter((c) => c.protocolo.replace(/\D/g, "").includes(termo)) : corridas;
   const alternar = (i: number) => setAbertas((a) => a.map((v, j) => (j === i ? !v : v)));
   const ativos = motoristas.filter((m) => m.ativo);
-  const semSaldo = (m: MotoristaLista) => controleSaldo && Number(m.saldo) <= 0;
+  // Motorista do ponto não precisa de saldo.
+  const semSaldo = (m: MotoristaLista) => controleSaldo && (m.categoria ?? "app") === "app" && Number(m.saldo) <= 0;
+  const aceitaPagamento = (m: MotoristaLista, c: Corrida) =>
+    !c.forma_pagamento || (m.formas_pagamento ?? []).includes(c.forma_pagamento);
 
   return (
     <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem] [&>*]:min-w-0">
@@ -134,6 +139,11 @@ export function PainelAdmin({
                     )}
                   </div>
                   <Trajeto corrida={c} />
+                  {Number(c.valor_millenio ?? 0) > 0 && (
+                    <p className="text-xs font-bold text-gray-600">
+                      Millênio fica com {formatarReais(Number(c.valor_millenio))} ({Number(c.percentual_millenio).toString().replace(".", ",")}%)
+                    </p>
+                  )}
                   {c.status === "solicitada" && c.ofertada_para && (
                     <p className="rounded-lg bg-limao/20 px-3 py-1.5 text-sm">
                       Oferecida a <strong>{motoristas.find((m) => m.perfil_id === c.ofertada_para)?.perfis?.nome_completo ?? "motorista"}</strong>
@@ -170,9 +180,11 @@ export function PainelAdmin({
                       >
                         <option value="">Direcionar para motorista...</option>
                         {ativos.map((m) => (
-                          <option key={m.perfil_id} value={m.perfil_id} disabled={semSaldo(m)}>
-                            {m.perfis?.nome_completo} · {m.modelo} {m.placa}
-                            {controleSaldo && ` · ${semSaldo(m) ? "SEM SALDO" : formatarReais(Number(m.saldo))}`}
+                          <option key={m.perfil_id} value={m.perfil_id} disabled={semSaldo(m) || !aceitaPagamento(m, c)}>
+                            {m.perfis?.nome_completo} · {ROTULO_CATEGORIA[m.categoria ?? "app"]} · {m.modelo} {m.placa}
+                            {!aceitaPagamento(m, c)
+                              ? " · NÃO ACEITA ESTE PAGAMENTO"
+                              : controleSaldo && (m.categoria ?? "app") === "app" && ` · ${semSaldo(m) ? "SEM SALDO" : formatarReais(Number(m.saldo))}`}
                           </option>
                         ))}
                       </select>
@@ -200,9 +212,9 @@ export function PainelAdmin({
           <ul className="divide-y divide-borda text-sm">
             {motoristas.map((m) => (
               <li key={m.perfil_id} className="py-2">
-                <p className="font-bold">{m.perfis?.nome_completo}</p>
+                <p className="font-bold">{m.perfis?.nome_completo} <span className="text-xs font-semibold text-gray-600">· {ROTULO_CATEGORIA[m.categoria ?? "app"]}</span></p>
                 <p className="text-gray-600">{m.marca} {m.modelo} · {m.cor} · {m.placa}</p>
-                {controleSaldo && (
+                {controleSaldo && (m.categoria ?? "app") === "app" && (
                   <p className={`font-semibold ${semSaldo(m) ? "text-red-700" : "text-verde"}`}>
                     Saldo {formatarReais(Number(m.saldo))}{semSaldo(m) && " · bloqueado"}
                   </p>

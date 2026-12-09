@@ -9,6 +9,7 @@ import { PAGINA_INICIAL } from "@/lib/perfil";
 import { criarClienteServidor } from "@/lib/supabase/server";
 import type { Papel } from "@/lib/tipos";
 import { AutocadastroMotorista } from "./AutocadastroMotorista";
+import { AvisoRecargaInicial } from "./AvisoRecargaInicial";
 
 export const metadata = { title: "Quero ser motorista" };
 
@@ -56,6 +57,7 @@ export default async function PaginaQueroSerMotorista() {
               Recebemos sua ficha de motorista. A central vai conferir seus dados e documentos.
               Assim que for aprovado, é só entrar no app com o mesmo celular ou e-mail e senha.
             </p>
+            <AvisoRecargaInicial telefone={config.telefone_suporte} />
             <p className="text-sm text-gray-600">
               Enquanto isso, você ainda pode usar o app para pedir corridas.
             </p>
@@ -75,6 +77,7 @@ export default async function PaginaQueroSerMotorista() {
               logado={!!user}
               ficha={fichaAnterior}
               contrato={config.contrato_versao > 0 ? config.contrato_motorista : null}
+              telefoneSuporte={config.telefone_suporte}
             />
           </>
         )}

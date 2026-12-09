@@ -55,6 +55,9 @@ export default function Entrar() {
             <label className="rotulo" htmlFor="senha">Senha</label>
             <input id="senha" name="senha" type="password" className="campo" required autoComplete="current-password" />
           </div>
+          <p className="-mt-2 text-right text-sm">
+            <Link href="/esqueci-senha" className="font-bold text-verde underline">Esqueci minha senha</Link>
+          </p>
           {erro && <p className="text-sm font-semibold text-red-700">{erro}</p>}
           <button className="botao-destaque w-full" disabled={enviando}>
             {enviando ? "Entrando..." : "Entrar"}

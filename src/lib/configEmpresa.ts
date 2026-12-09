@@ -17,6 +17,7 @@ const PADRAO: ConfigEmpresa = {
   tarifa_km: 0,
   tarifa_base: 0,
   tarifa_minima: 0,
+  percentual_millenio: 0,
 };
 
 /** Lê as configurações da empresa pelo id ou pelo slug (a tabela empresas é pública). */

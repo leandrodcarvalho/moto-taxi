@@ -38,6 +38,7 @@ export async function POST(request: Request) {
     !perfil.endereco && "endereço",
     !moto.cpf && "CPF",
     !moto.rg && "RG",
+    !(moto.formas_pagamento as string[]).length && "formas de pagamento que você aceita",
     (!moto.cnh_numero || !moto.cnh_categoria || !moto.cnh_validade) && "dados da CNH",
     (!moto.marca || !moto.modelo || !moto.cor || !moto.placa || !moto.moto_ano || !moto.moto_renavam) && "dados da moto",
     ...Object.entries(DOCUMENTOS)

@@ -28,11 +28,11 @@ export default async function Inicio() {
             Já tenho conta
           </Link>
           <Link href="/quero-ser-motorista" className="block py-1 text-center font-bold text-limao underline underline-offset-4">
-            🏍️ Sou motorista / Quero ser motorista
+            Sou motorista / Quero ser motorista
           </Link>
           <InstalarApp />
           <p className="pt-4 text-center text-sm opacity-80">
-            Avaré/SP · Segunda a domingo, das 06h às 23h
+            Avaré/SP · Segunda a domingo, disponível 24h
           </p>
           <AvisoSuporte telefone={config.telefone_suporte} horario={config.horario_suporte} claro />
         </div>

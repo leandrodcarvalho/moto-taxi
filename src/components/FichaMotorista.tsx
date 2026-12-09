@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { CampoEndereco } from "@/components/CampoEndereco";
 import { aoDigitarComMascara, mascararCPF } from "@/lib/mascaras";
-import type { Ponto } from "@/lib/tipos";
+import { FORMAS_PAGAMENTO, type Ponto } from "@/lib/tipos";
 
 /** Dados da ficha já salva (para editar). */
 export type DadosFicha = {
@@ -12,6 +12,7 @@ export type DadosFicha = {
   cpf: string | null; rg: string | null;
   cnh_numero: string | null; cnh_categoria: string | null; cnh_validade: string | null;
   foto_path: string | null; cnh_path: string | null; crlv_path: string | null; comprovante_path: string | null;
+  formas_pagamento?: string[] | null;
   perfis: {
     nome_completo: string; data_nascimento: string | null;
     endereco: string | null; endereco_lat: number | null; endereco_lng: number | null;
@@ -102,6 +103,22 @@ export function CamposFichaMotorista({
       <Campo nome="cor" rotulo="Cor" valor={ficha?.cor} obrigatorio />
       <Campo nome="placa" rotulo="Placa" valor={ficha?.placa} obrigatorio />
       <Campo nome="moto_renavam" rotulo="RENAVAM" valor={ficha?.moto_renavam} inputMode="numeric" obrigatorio={ob} />
+
+      <p className={secao}>Formas de pagamento aceitas</p>
+      <fieldset className="sm:col-span-2 lg:col-span-3">
+        <legend className="mb-1 text-sm text-gray-600">
+          Marque as formas de pagamento que {ob ? "você aceita" : "o motorista aceita"}. Só chegam chamadas com uma dessas formas.
+        </legend>
+        <div className="flex flex-wrap gap-2">
+          {FORMAS_PAGAMENTO.map((fp) => (
+            <label key={fp.valor} className="flex items-center gap-2 rounded-lg border border-borda bg-white px-3 py-2 text-sm font-semibold">
+              <input type="checkbox" name="formas_pagamento" value={fp.valor}
+                defaultChecked={ficha?.formas_pagamento ? ficha.formas_pagamento.includes(fp.valor) : true} />
+              {fp.rotulo}
+            </label>
+          ))}
+        </div>
+      </fieldset>
 
       <p className={secao}>Documentos (imagem ou PDF, até 8 MB)</p>
       {DOCS.map(([nome, coluna, rotulo]) => {

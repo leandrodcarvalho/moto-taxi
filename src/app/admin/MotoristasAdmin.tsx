@@ -5,6 +5,7 @@ import { data as formatarData } from "@/lib/datas";
 import { criarClienteNavegador } from "@/lib/supabase/client";
 import { CamposFichaMotorista, DOCS, type DadosFicha } from "@/components/FichaMotorista";
 import { aoDigitarComMascara, mascararTelefone } from "@/lib/mascaras";
+import { ROTULO_CATEGORIA, ROTULO_PAGAMENTO, type CategoriaMotorista, type FormaPagamento } from "@/lib/tipos";
 
 type Situacao = "pendente" | "aprovado" | "recusado";
 
@@ -12,6 +13,7 @@ type Ficha = DadosFicha & {
   perfil_id: string;
   ativo: boolean; disponivel: boolean;
   situacao: Situacao; motivo_recusa: string | null; cadastrado_em: string | null;
+  categoria: CategoriaMotorista | null;
   perfis: (NonNullable<DadosFicha["perfis"]> & { telefone: string | null; email: string | null }) | null;
 };
 
@@ -27,10 +29,28 @@ function pendencias(m: Ficha): string[] {
   return p;
 }
 
+/** Selo com a categoria do motorista (App ou Ponto). */
+function SeloCategoria({ categoria }: { categoria: CategoriaMotorista | null }) {
+  const c = categoria ?? "app";
+  return (
+    <span className={`rounded-full px-2 py-0.5 text-xs font-bold ${c === "ponto" ? "bg-preto text-limao" : "bg-verde-escuro text-white"}`}>
+      {ROTULO_CATEGORIA[c]}
+    </span>
+  );
+}
+
+const textoFormas = (f: string[] | null | undefined) =>
+  (f ?? []).map((x) => ROTULO_PAGAMENTO[x as FormaPagamento] ?? x).join(", ") || "nenhuma";
+
+/** Tira acentos e deixa minúsculo, para a busca por nome. */
+const normalizar = (t: string) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+
 /** Cadastro completo dos motoristas: dados pessoais, CNH, moto e documentos. */
 export function MotoristasAdmin({ empresaId, novoInicial = false }: { empresaId: string; novoInicial?: boolean }) {
   const [lista, setLista] = useState<Ficha[]>([]);
   const [editando, setEditando] = useState<string | "novo" | null>(novoInicial ? "novo" : null);
+  const [buscaNome, setBuscaNome] = useState("");
+  const [filtroTipo, setFiltroTipo] = useState<"todos" | CategoriaMotorista>("todos");
 
   const carregar = useCallback(async () => {
     const { data } = await criarClienteNavegador()
@@ -44,11 +64,18 @@ export function MotoristasAdmin({ empresaId, novoInicial = false }: { empresaId:
 
   useEffect(() => { carregar(); }, [carregar]);
 
-  const pendentes = lista
+  const termo = normalizar(buscaNome.trim());
+  const filtrada = lista.filter((m) =>
+    (!termo || normalizar(m.perfis?.nome_completo ?? "").includes(termo)) &&
+    (filtroTipo === "todos" || (m.categoria ?? "app") === filtroTipo),
+  );
+  const filtrando = !!termo || filtroTipo !== "todos";
+
+  const pendentes = filtrada
     .filter((m) => m.situacao === "pendente")
     .sort((a, b) => (a.cadastrado_em ?? "").localeCompare(b.cadastrado_em ?? ""));
-  const aprovados = lista.filter((m) => (m.situacao ?? "aprovado") === "aprovado");
-  const recusados = lista.filter((m) => m.situacao === "recusado");
+  const aprovados = filtrada.filter((m) => (m.situacao ?? "aprovado") === "aprovado");
+  const recusados = filtrada.filter((m) => m.situacao === "recusado");
 
   return (
     <div className="space-y-4">
@@ -62,6 +89,23 @@ export function MotoristasAdmin({ empresaId, novoInicial = false }: { empresaId:
       {editando === "novo" && (
         <FormMotorista aoSalvar={() => { setEditando(null); carregar(); }} />
       )}
+
+      <div className="cartao grid gap-3 sm:grid-cols-[minmax(0,1fr)_12rem]">
+        <div>
+          <label className="rotulo" htmlFor="busca-motorista">Buscar por nome</label>
+          <input id="busca-motorista" className="campo" placeholder="Digite o nome do motorista" value={buscaNome}
+            onChange={(e) => setBuscaNome(e.target.value)} />
+        </div>
+        <div>
+          <label className="rotulo" htmlFor="filtro-tipo">Tipo</label>
+          <select id="filtro-tipo" className="campo" value={filtroTipo}
+            onChange={(e) => setFiltroTipo(e.target.value as "todos" | CategoriaMotorista)}>
+            <option value="todos">Todos</option>
+            <option value="app">App</option>
+            <option value="ponto">Ponto</option>
+          </select>
+        </div>
+      </div>
 
       {pendentes.length > 0 && (
         <section className="space-y-3 rounded-2xl border-2 border-amarelo bg-amarelo/10 p-4">
@@ -91,8 +135,10 @@ export function MotoristasAdmin({ empresaId, novoInicial = false }: { empresaId:
                 {m.cnh_validade && (
                   <p className="text-sm text-gray-600">CNH {m.cnh_categoria ?? ""} válida até {formatarData(m.cnh_validade)}</p>
                 )}
+                <p className="text-sm text-gray-600">Aceita: {textoFormas(m.formas_pagamento)}</p>
               </div>
               <div className="flex flex-wrap gap-1">
+                <SeloCategoria categoria={m.categoria} />
                 {!m.ativo && <span className="rounded-full bg-gray-200 px-2 py-0.5 text-xs font-bold">Inativo</span>}
                 {m.disponivel && <span className="rounded-full bg-limao/40 px-2 py-0.5 text-xs font-bold">Disponível</span>}
                 {pend.length === 0
@@ -110,7 +156,11 @@ export function MotoristasAdmin({ empresaId, novoInicial = false }: { empresaId:
           </article>
         );
       })}
-      {aprovados.length === 0 && <p className="cartao text-center text-gray-600">Nenhum motorista cadastrado.</p>}
+      {aprovados.length === 0 && (
+        <p className="cartao text-center text-gray-600">
+          {filtrando ? "Nenhum motorista encontrado com esse filtro." : "Nenhum motorista cadastrado."}
+        </p>
+      )}
 
       {recusados.length > 0 && (
         <details className="cartao">
@@ -144,6 +194,7 @@ function CartaoPendente({ m, aoMudar }: { m: Ficha; aoMudar: () => void }) {
         <p className="text-sm text-gray-600">
           {m.perfis?.telefone ? mascararTelefone(m.perfis.telefone) : m.perfis?.email} · {m.marca} {m.modelo} {m.moto_ano ?? ""} · {m.cor} · {m.placa}
         </p>
+        <p className="text-sm text-gray-600">Aceita: {textoFormas(m.formas_pagamento)}</p>
         {m.cadastrado_em && <p className="text-xs text-gray-500">Enviado em {formatarData(m.cadastrado_em.slice(0, 10))}</p>}
         {pend.length > 0 && (
           <p className="mt-1 inline-block rounded-full bg-amarelo px-2 py-0.5 text-xs font-bold">Falta: {pend.join(", ")}</p>
@@ -250,6 +301,17 @@ function FormMotorista({ ficha, aoSalvar }: { ficha?: Ficha; aoSalvar: () => voi
           </>
         )}
       />
+
+      <div className="sm:col-span-2 lg:col-span-3">
+        <p className="titulo-marca mt-2 text-xl text-verde-escuro">Tipo de motorista (só a central vê)</p>
+        <div className="mt-1 max-w-xs">
+          <label className="rotulo" htmlFor="f-categoria">Tipo</label>
+          <select id="f-categoria" name="categoria" className="campo" defaultValue={ficha?.categoria ?? "app"}>
+            <option value="app">App (paga a porcentagem da Millênio e precisa de saldo)</option>
+            <option value="ponto">Ponto (sem porcentagem e sem precisar de saldo)</option>
+          </select>
+        </div>
+      </div>
 
       {ficha && (ficha.situacao ?? "aprovado") === "aprovado" && (
         <label className="flex items-center gap-2 text-sm sm:col-span-2 lg:col-span-3">
