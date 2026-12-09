@@ -1,7 +1,7 @@
 import type { CapacitorConfig } from "@capacitor/cli";
 
 /**
- * App Millênio Mobilidade (Android e iPhone).
+ * App Millenio Mobilidade (Android e iPhone).
  *
  * O app abre o site https://millenio.app.br por dentro. Toda alteração publicada
  * no site já aparece no app, sem precisar mandar nova versão para as lojas.
@@ -10,7 +10,7 @@ import type { CapacitorConfig } from "@capacitor/cli";
  */
 const config: CapacitorConfig = {
   appId: "br.app.millenio",
-  appName: "Millênio",
+  appName: "Millenio",
   webDir: "www",
   backgroundColor: "#0a0f0a",
   // Permite ao site saber que está dentro do app (ex.: esconder o botão "Instalar o app").

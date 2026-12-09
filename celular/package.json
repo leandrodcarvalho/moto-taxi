@@ -2,7 +2,7 @@
   "name": "millenio-celular",
   "version": "1.0.0",
   "private": true,
-  "description": "App Millênio Mobilidade para Android e iPhone (Capacitor). Abre o site millenio.app.br por dentro do app.",
+  "description": "App Millenio Mobilidade para Android e iPhone (Capacitor). Abre o site millenio.app.br por dentro do app.",
   "scripts": {
     "sincronizar": "cap sync && node scripts/ajustar-ios.mjs",
     "icones": "capacitor-assets generate --android --ios --iconBackgroundColor '#000000' --iconBackgroundColorDark '#000000' --splashBackgroundColor '#0a0f0a' --splashBackgroundColorDark '#0a0f0a'",

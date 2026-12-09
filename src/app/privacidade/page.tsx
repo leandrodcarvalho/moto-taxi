@@ -103,7 +103,7 @@ export default async function Privacidade() {
             {telefone && <> telefone <strong>{telefone}</strong> ({config.horario_suporte})</>}
             {telefone && EMPRESA_EMAIL_CONTATO && " ou"}
             {EMPRESA_EMAIL_CONTATO && <> e-mail <a className="font-bold text-verde underline" href={`mailto:${EMPRESA_EMAIL_CONTATO}`}>{EMPRESA_EMAIL_CONTATO}</a></>}
-            {!telefone && !EMPRESA_EMAIL_CONTATO && " fale com a central da Millênio Mobilidade"}.
+            {!telefone && !EMPRESA_EMAIL_CONTATO && " fale com a central da Millenio Mobilidade"}.
           </p>
           <p>Se esta política mudar, avisaremos no app e a data acima será atualizada.</p>
         </Secao>

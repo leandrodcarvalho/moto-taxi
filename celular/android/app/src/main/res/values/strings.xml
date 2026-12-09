@@ -1,7 +1,7 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
-    <string name="app_name">Millênio</string>
-    <string name="title_activity_main">Millênio</string>
+    <string name="app_name">Millenio</string>
+    <string name="title_activity_main">Millenio</string>
     <string name="package_name">br.app.millenio</string>
     <string name="custom_url_scheme">br.app.millenio</string>
 </resources>

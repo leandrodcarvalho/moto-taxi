@@ -307,7 +307,7 @@ function FormMotorista({ ficha, aoSalvar }: { ficha?: Ficha; aoSalvar: () => voi
         <div className="mt-1 max-w-xs">
           <label className="rotulo" htmlFor="f-categoria">Tipo</label>
           <select id="f-categoria" name="categoria" className="campo" defaultValue={ficha?.categoria ?? "app"}>
-            <option value="app">App (paga a porcentagem da Millênio e precisa de saldo)</option>
+            <option value="app">App (paga a porcentagem da Millenio e precisa de saldo)</option>
             <option value="ponto">Ponto (sem porcentagem e sem precisar de saldo)</option>
           </select>
         </div>

@@ -1,6 +1,6 @@
 import Link from "next/link";
 
-/** Logotipo em texto, no estilo do material da Millênio. */
+/** Logotipo em texto, no estilo do material da Millenio. */
 export function Marca({ tamanho = "md" }: { tamanho?: "md" | "lg" }) {
   const grande = tamanho === "lg";
   return (
@@ -8,7 +8,7 @@ export function Marca({ tamanho = "md" }: { tamanho?: "md" | "lg" }) {
       <span
         className={`titulo-marca block text-limao drop-shadow-[2px_2px_0_#000] ${grande ? "text-6xl" : "text-3xl"}`}
       >
-        Millênio
+        Millenio
       </span>
       <span className={`titulo-marca block text-white ${grande ? "text-3xl" : "text-lg"}`}>
         Mobilidade

@@ -46,7 +46,7 @@ export function ContratoAdmin({ empresaId, config, aoSalvar }: { empresaId: stri
       <section className="cartao space-y-3">
         <h2 className="titulo-marca text-2xl text-verde">Contrato do motorista {versao > 0 && `· versão ${versao}`}</h2>
         <p className="text-sm text-gray-600">
-          O texto é de responsabilidade da Millênio Mobilidade. O app mostra ao motorista e registra o aceite com data, hora,
+          O texto é de responsabilidade da Millenio Mobilidade. O app mostra ao motorista e registra o aceite com data, hora,
           IP e aparelho. Deixe em branco para não exigir contrato.
         </p>
         <textarea className="campo min-h-80 font-mono text-sm" value={texto} onChange={(e) => setTexto(e.target.value)}

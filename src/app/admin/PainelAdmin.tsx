@@ -141,7 +141,7 @@ export function PainelAdmin({
                   <Trajeto corrida={c} />
                   {Number(c.valor_millenio ?? 0) > 0 && (
                     <p className="text-xs font-bold text-gray-600">
-                      Millênio fica com {formatarReais(Number(c.valor_millenio))} ({Number(c.percentual_millenio).toString().replace(".", ",")}%)
+                      Millenio fica com {formatarReais(Number(c.valor_millenio))} ({Number(c.percentual_millenio).toString().replace(".", ",")}%)
                     </p>
                   )}
                   {c.status === "solicitada" && c.ofertada_para && (
