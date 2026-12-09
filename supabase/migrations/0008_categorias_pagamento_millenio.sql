@@ -3,6 +3,7 @@
 --        porcentagem da Millênio, referência do endereço e relatórios
 --   - motorista "app" (padrão) ou "ponto": só a central vê e muda
 --   - motorista "ponto" não precisa de saldo e não tem desconto no saldo
+--   - o desconto no saldo do motorista "app" passa a ser a porcentagem da Millênio
 --   - cada motorista informa as formas de pagamento que aceita (dinheiro, PIX, cartão)
 --     e só recebe chamadas com uma dessas formas
 --   - "tarifa do ponto": porcentagem que a Millênio fica de cada corrida de motorista "app"
@@ -227,7 +228,9 @@ begin
 end;
 $$;
 
--- 7) Finalizar: motorista "ponto" não tem desconto no saldo.
+-- 7) Finalizar: o desconto no saldo passa a ser a parte da Millênio (tarifa do ponto),
+--    guardada na corrida. Motorista "ponto" tem parte zero, então não tem desconto.
+--    (As antigas regras de "% do valor + valor fixo" deixam de ser usadas.)
 create or replace function finalizar_corrida(p_corrida uuid) returns void
 language plpgsql security definer set search_path = public as $$
 declare
@@ -243,13 +246,10 @@ begin
   update motoristas set ultima_corrida_em = now() where perfil_id = c.motorista_id;
 
   select * into e from empresas where id = c.empresa_id;
-  if e.controle_saldo and exists (
-       select 1 from motoristas where perfil_id = c.motorista_id and categoria = 'app') then
-    v_desconto := round(c.valor_estimado * e.desconto_percentual / 100 + e.desconto_fixo, 2);
-    if v_desconto > 0 then
-      perform lancar_movimentacao(c.motorista_id, 'corrida', -v_desconto,
-                                  'Corrida ' || c.protocolo, c.id);
-    end if;
+  v_desconto := coalesce(c.valor_millenio, 0);
+  if e.controle_saldo and v_desconto > 0 then
+    perform lancar_movimentacao(c.motorista_id, 'corrida', -v_desconto,
+                                'Corrida ' || c.protocolo || ' · parte da Millênio', c.id);
   end if;
 end;
 $$;

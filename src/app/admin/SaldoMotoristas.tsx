@@ -43,10 +43,8 @@ export function SaldoMotoristas({ empresaId, config }: { empresaId: string; conf
   // Motorista do ponto não precisa de saldo, então nunca fica bloqueado.
   const ehPonto = (l: Linha) => l.categoria === "ponto";
   const bloqueados = linhas.filter((l) => !ehPonto(l) && Number(l.saldo) <= 0).length;
-  const regra = [
-    Number(config.desconto_percentual) > 0 && `${Number(config.desconto_percentual)}% do valor`,
-    Number(config.desconto_fixo) > 0 && formatarReais(Number(config.desconto_fixo)),
-  ].filter(Boolean).join(" + ") || "nada";
+  const pct = Number(config.percentual_millenio ?? 0);
+  const regra = pct > 0 ? `${String(pct).replace(".", ",")}% do valor (App)` : "nada";
 
   return (
     <div className="space-y-4">

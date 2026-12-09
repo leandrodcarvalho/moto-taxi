@@ -121,6 +121,7 @@ function TarifaDoPonto({ config, aoSalvar }: { config: ConfigEmpresa; aoSalvar: 
           Porcentagem que a Millênio fica de cada corrida feita por motorista do tipo App.
           O cliente continua vendo o valor total; o motorista vê o valor que vai receber (o total menos esta porcentagem).
         </span>
+        <span className="mt-2 block">Essa parte é descontada do saldo pré-pago do motorista App quando a corrida termina.</span>
         <span className="mt-2 block">Não vale para motoristas do tipo Ponto: eles recebem o valor total.</span>
       </TituloComAjuda>
       <div className="campos-alinhados sm:grid-cols-2">
@@ -179,20 +180,17 @@ function DinamicaAgora({ config, aoSalvar }: { config: ConfigEmpresa; aoSalvar: 
 }
 
 function SaldoPrePago({ config, aoSalvar }: { config: ConfigEmpresa; aoSalvar: () => void }) {
-  const { salvar, setErro, rodape } = useSalvar(aoSalvar);
+  const { salvar, rodape } = useSalvar(aoSalvar);
 
   function enviar(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const f = new FormData(e.currentTarget);
-    const pct = num(f.get("desconto_percentual") || "0");
-    const fixo = num(f.get("desconto_fixo") || "0");
-    if (!(pct >= 0 && pct <= 100)) return setErro("O percentual deve ficar entre 0 e 100");
-    if (!(fixo >= 0)) return setErro("O valor fixo não pode ser negativo");
+    // O desconto de cada corrida é a porcentagem da tarifa do ponto; as regras antigas ficam como estão.
     salvar(() =>
       criarClienteNavegador().rpc("atualizar_saldo_regras", {
         p_controle_saldo: f.get("controle_saldo") === "on",
-        p_desconto_percentual: pct,
-        p_desconto_fixo: fixo,
+        p_desconto_percentual: Number(config.desconto_percentual),
+        p_desconto_fixo: Number(config.desconto_fixo),
       }),
     );
   }
@@ -201,29 +199,18 @@ function SaldoPrePago({ config, aoSalvar }: { config: ConfigEmpresa; aoSalvar: (
     <form onSubmit={enviar} className="cartao space-y-4">
       <TituloComAjuda titulo="Saldo pré-pago dos motoristas">
         <span className="block">
-          Cada corrida concluída é descontada do saldo do motorista, e quem fica sem saldo deixa de receber corridas.
+          A cada corrida concluída por motorista do tipo App, a parte da Millênio (porcentagem da “Tarifa do ponto”)
+          é descontada do saldo dele. Quem fica sem saldo deixa de receber corridas.
         </span>
-        <span className="mt-2 block">
-          Exemplos: 100% e R$ 0,00 desconta o valor inteiro da corrida; 10% e R$ 0,00 desconta uma comissão;
-          0% e R$ 1,50 desconta uma taxa fixa.
-        </span>
+        <span className="mt-2 block">Motoristas do tipo Ponto não precisam de saldo e não têm desconto.</span>
       </TituloComAjuda>
       <label className="flex items-center gap-2 font-semibold">
         <input type="checkbox" name="controle_saldo" defaultChecked={config.controle_saldo} />
         Ligar controle de saldo
       </label>
-      <div className="campos-alinhados sm:grid-cols-2">
-        <div>
-          <label className="rotulo" htmlFor="desconto_percentual">Desconto: % do valor da corrida</label>
-          <input id="desconto_percentual" name="desconto_percentual" className="campo" inputMode="decimal"
-            defaultValue={fmt(config.desconto_percentual)} />
-        </div>
-        <div>
-          <label className="rotulo" htmlFor="desconto_fixo">+ Valor fixo por corrida (R$)</label>
-          <input id="desconto_fixo" name="desconto_fixo" className="campo" inputMode="decimal"
-            defaultValue={reais(config.desconto_fixo)} />
-        </div>
-      </div>
+      <p className="text-sm">
+        Desconto por corrida agora: <strong>{fmt(Number(config.percentual_millenio ?? 0))}% do valor</strong> (motoristas App).
+      </p>
       <p className="text-xs text-gray-600">As recargas e o extrato de cada motorista ficam na seção “Saldo dos motoristas”.</p>
       {rodape}
     </form>
