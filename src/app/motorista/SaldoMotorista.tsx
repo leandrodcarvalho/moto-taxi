@@ -8,16 +8,21 @@ import { criarClienteNavegador } from "@/lib/supabase/client";
 /** Saldo pré-pago do motorista, com aviso de bloqueio e acesso ao extrato. */
 export function SaldoMotorista({ motoristaId, versao }: { motoristaId: string; versao: number }) {
   const [saldo, setSaldo] = useState<number | null>(null);
+  const [precisaSaldo, setPrecisaSaldo] = useState(true);
   const [verExtrato, setVerExtrato] = useState(false);
 
   useEffect(() => {
     criarClienteNavegador()
-      .from("motoristas").select("saldo").eq("perfil_id", motoristaId).single()
-      .then(({ data }) => setSaldo(data ? Number(data.saldo) : null));
+      .from("motoristas").select("saldo, categoria").eq("perfil_id", motoristaId).single()
+      .then(({ data }) => {
+        setSaldo(data ? Number(data.saldo) : null);
+        // Motorista do ponto recebe corridas mesmo sem saldo.
+        setPrecisaSaldo(data?.categoria !== "ponto");
+      });
   }, [motoristaId, versao]);
 
   if (saldo === null) return null;
-  const bloqueado = saldo <= 0;
+  const bloqueado = precisaSaldo && saldo <= 0;
 
   return (
     <section className={`cartao space-y-2 ${bloqueado ? "border-red-300 bg-red-50" : ""}`}>

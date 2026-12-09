@@ -5,7 +5,7 @@ import { criarClienteNavegador } from "@/lib/supabase/client";
 import { CAMPOS_CONFIG, type ConfigEmpresa } from "@/lib/tipos";
 import { PainelAdmin } from "./PainelAdmin";
 import { SaldoMotoristas } from "./SaldoMotoristas";
-import { ContasFinanceiro } from "./ContasFinanceiro";
+import { Recargas } from "./Recargas";
 import { RecusasAdmin } from "./RecusasAdmin";
 import { Configuracoes } from "./Configuracoes";
 import { MotoristasAdmin } from "./MotoristasAdmin";
@@ -18,7 +18,7 @@ const SECOES = [
   "Motoristas",
   "Tarifas",
   "Saldo dos motoristas",
-  "Contas a receber e a pagar",
+  "Recargas",
   "Relatórios",
   "Recusas",
   "Contrato",
@@ -138,7 +138,7 @@ export function AdminAbas({ empresaId, configInicial }: { empresaId: string; con
       {secao === "Tarifas" && <TarifasAdmin empresaId={empresaId} config={config} aoSalvar={recarregarConfig} />}
       {secao === "Contrato" && <ContratoAdmin empresaId={empresaId} config={config} aoSalvar={recarregarConfig} />}
       {secao === "Saldo dos motoristas" && <SaldoMotoristas empresaId={empresaId} config={config} />}
-      {secao === "Contas a receber e a pagar" && <ContasFinanceiro empresaId={empresaId} />}
+      {secao === "Recargas" && <Recargas empresaId={empresaId} />}
       {secao === "Recusas" && <RecusasAdmin empresaId={empresaId} />}
       {secao === "Configurações" && <Configuracoes config={config} aoSalvar={recarregarConfig} />}
       </div>

@@ -7,11 +7,26 @@ export function pedirPermissaoAvisos() {
   }
 }
 
+let contexto: AudioContext | null = null;
+
+function audio(): AudioContext | null {
+  try {
+    if (!contexto) {
+      const Ctx = window.AudioContext ?? (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+      contexto = new Ctx();
+    }
+    if (contexto.state === "suspended") contexto.resume().catch(() => {});
+    return contexto;
+  } catch {
+    return null;
+  }
+}
+
 /** Toca um bipe curto (sem arquivo de áudio). */
 function bipe() {
+  const ctx = audio();
+  if (!ctx) return;
   try {
-    const Ctx = window.AudioContext ?? (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
-    const ctx = new Ctx();
     [0, 0.35, 0.7].forEach((t) => {
       const o = ctx.createOscillator();
       const g = ctx.createGain();
@@ -25,10 +40,25 @@ function bipe() {
   } catch { /* sem áudio */ }
 }
 
-/** Aviso de chamada nova: som, vibração e notificação do sistema quando a tela não está à vista. */
+/**
+ * Toque contínuo da chamada: repete o bipe e a vibração até a função devolvida ser chamada
+ * (quando o motorista aceita, recusa ou a chamada deixa de estar disponível).
+ */
+export function tocarChamada(): () => void {
+  const tocar = () => {
+    bipe();
+    navigator.vibrate?.([400, 200, 400]);
+  };
+  tocar();
+  const t = setInterval(tocar, 2000);
+  return () => {
+    clearInterval(t);
+    navigator.vibrate?.(0);
+  };
+}
+
+/** Aviso de chamada nova: notificação do sistema quando a tela não está à vista (o som fica com tocarChamada). */
 export async function avisarChamada(titulo: string, corpo: string) {
-  bipe();
-  navigator.vibrate?.([400, 200, 400, 200, 400]);
   if (!("Notification" in window) || Notification.permission !== "granted" || document.visibilityState === "visible") return;
   const opcoes: NotificationOptions = { body: corpo, icon: "/icones/icone-192.png", tag: "chamada", data: { url: "/motorista" } };
   try {

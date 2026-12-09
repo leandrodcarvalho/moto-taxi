@@ -1,6 +1,7 @@
 import { enviarPush, pushConfigurado } from "@/lib/push";
 import { formatarReais } from "@/lib/preco";
 import { criarClienteAdmin } from "@/lib/supabase/server";
+import { valorDoMotorista } from "@/lib/tipos";
 
 /**
  * Chamado pelo banco (gatilho ofertas_avisar_app, migração 0006) quando uma chamada
@@ -26,12 +27,12 @@ export async function POST(request: Request) {
     .is("resposta", null)
     .is("push_enviado_em", null)
     .gt("ofertada_em", doisMinutos)
-    .select("motorista_id, expira_em, corrida:corridas(origem_endereco, destino_endereco, valor_estimado)")
+    .select("motorista_id, expira_em, corrida:corridas(origem_endereco, destino_endereco, valor_estimado, valor_millenio)")
     .maybeSingle();
   if (!oferta) return Response.json({ ok: false });
 
   const corrida = (Array.isArray(oferta.corrida) ? oferta.corrida[0] : oferta.corrida) as
-    | { origem_endereco: string; destino_endereco: string; valor_estimado: number }
+    | { origem_endereco: string; destino_endereco: string; valor_estimado: number; valor_millenio: number | null }
     | null;
   const { data: aparelhos } = await admin
     .from("dispositivos").select("token").eq("perfil_id", oferta.motorista_id);
@@ -41,7 +42,7 @@ export async function POST(request: Request) {
   const mensagem = {
     titulo: "🏍️ Nova chamada!",
     corpo: corrida
-      ? `${corrida.origem_endereco} → ${corrida.destino_endereco} · ${formatarReais(Number(corrida.valor_estimado))}`
+      ? `${corrida.origem_endereco} → ${corrida.destino_endereco} · ${formatarReais(valorDoMotorista(corrida))}`
       : "Abra o app para aceitar a corrida.",
     url: "/motorista",
     validadeSegundos: validade,

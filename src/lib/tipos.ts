@@ -51,13 +51,29 @@ export type Corrida = {
   ofertada_para: string | null;
   oferta_expira_em: string | null;
   forma_pagamento: FormaPagamento | null;
+  referencia: string | null;
+  percentual_millenio: number | null;
+  valor_millenio: number | null;
+};
+
+/** Valor que fica com o motorista: o valor da corrida menos a parte da Millênio (só motorista App). */
+export function valorDoMotorista(c: Pick<Corrida, "valor_estimado" | "valor_millenio">): number {
+  return Math.round((Number(c.valor_estimado) - Number(c.valor_millenio ?? 0)) * 100) / 100;
+}
+
+/** Categoria do motorista: só a central vê. "app" paga a porcentagem da Millênio; "ponto" não. */
+export type CategoriaMotorista = "app" | "ponto";
+
+export const ROTULO_CATEGORIA: Record<CategoriaMotorista, string> = {
+  app: "App",
+  ponto: "Ponto",
 };
 
 export type FormaPagamento = "pix" | "dinheiro" | "cartao";
 
 export const FORMAS_PAGAMENTO: { valor: FormaPagamento; rotulo: string; icone: string }[] = [
-  { valor: "pix", rotulo: "PIX", icone: "⚡" },
   { valor: "dinheiro", rotulo: "Dinheiro", icone: "💵" },
+  { valor: "pix", rotulo: "PIX", icone: "⚡" },
   { valor: "cartao", rotulo: "Cartão", icone: "💳" },
 ];
 
@@ -101,12 +117,13 @@ export type ConfigEmpresa = {
   tarifa_km: number;
   tarifa_base: number;
   tarifa_minima: number;
+  percentual_millenio: number;
 };
 
 export const CAMPOS_CONFIG =
   "telefone_suporte, horario_suporte, controle_saldo, desconto_percentual, desconto_fixo, " +
   "dinamica_multiplicador, dinamica_motivo, distribuicao_automatica, oferta_segundos, contrato_motorista, contrato_versao, " +
-  "tarifa_km, tarifa_base, tarifa_minima";
+  "tarifa_km, tarifa_base, tarifa_minima, percentual_millenio";
 
 export type RegraTarifa = {
   id: string;

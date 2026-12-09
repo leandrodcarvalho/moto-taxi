@@ -18,10 +18,23 @@ const texto = (f: FormData, k: string) => {
   return typeof v === "string" && v.trim() ? v.trim() : null;
 };
 
-/** Campos da tabela motoristas vindos do formulário (nunca o saldo). */
+const FORMAS_ACEITAS = ["dinheiro", "pix", "cartao"];
+
+/** Formas de pagamento que o motorista aceita (marcadas na ficha). */
+export function formasPagamento(f: FormData): string[] {
+  const marcadas = f.getAll("formas_pagamento").map(String);
+  return FORMAS_ACEITAS.filter((x) => marcadas.includes(x));
+}
+
+/** Categoria do motorista (só a central define): "app" (padrão) ou "ponto". */
+export function categoriaMotorista(f: FormData): "app" | "ponto" {
+  return f.get("categoria") === "ponto" ? "ponto" : "app";
+}
+
+/** Campos da tabela motoristas vindos do formulário (nunca o saldo nem a categoria). */
 export function camposMotorista(f: FormData) {
   const ano = texto(f, "moto_ano");
-  const c: Record<string, string | number | boolean | null> = {
+  const c: Record<string, string | number | boolean | string[] | null> = {
     marca: texto(f, "marca"),
     modelo: texto(f, "modelo"),
     cor: texto(f, "cor"),
@@ -33,6 +46,7 @@ export function camposMotorista(f: FormData) {
     cnh_numero: texto(f, "cnh_numero"),
     cnh_categoria: texto(f, "cnh_categoria")?.toUpperCase() ?? null,
     cnh_validade: texto(f, "cnh_validade"),
+    formas_pagamento: formasPagamento(f),
   };
   if (f.has("ativo")) c.ativo = f.getAll("ativo").includes("true");
   return c;

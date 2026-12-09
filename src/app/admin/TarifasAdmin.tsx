@@ -14,13 +14,14 @@ const reais = (n: number) => Number(n).toFixed(2).replace(".", ",");
 type Props = { empresaId: string; config: ConfigEmpresa; aoSalvar: () => void };
 
 /**
- * Seção "Tarifas": valor padrão por km, tarifa dinâmica agora,
+ * Seção "Tarifas": valor padrão por km, tarifa do ponto (porcentagem da Millênio), tarifa dinâmica agora,
  * horários com tarifa dinâmica e saldo pré-pago dos motoristas.
  */
 export function TarifasAdmin({ empresaId, config, aoSalvar }: Props) {
   return (
     <div className="grid gap-6 lg:grid-cols-2 [&>*]:min-w-0">
       <ValorPorKm config={config} aoSalvar={aoSalvar} />
+      <TarifaDoPonto config={config} aoSalvar={aoSalvar} />
       <DinamicaAgora config={config} aoSalvar={aoSalvar} />
       <RegrasTarifa empresaId={empresaId} />
       <SaldoPrePago config={config} aoSalvar={aoSalvar} />
@@ -100,6 +101,45 @@ function ValorPorKm({ config, aoSalvar }: { config: ConfigEmpresa; aoSalvar: () 
   );
 }
 
+/** Porcentagem que a Millênio fica de cada corrida dos motoristas do tipo App. */
+function TarifaDoPonto({ config, aoSalvar }: { config: ConfigEmpresa; aoSalvar: () => void }) {
+  const { salvar, setErro, rodape } = useSalvar(aoSalvar);
+
+  function enviar(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const pct = num(new FormData(e.currentTarget).get("percentual_millenio") || "0");
+    if (!(pct >= 0 && pct <= 100)) return setErro("A porcentagem deve ficar entre 0 e 100");
+    salvar(() => criarClienteNavegador().rpc("atualizar_percentual_millenio", { p_percentual: pct }));
+  }
+
+  const pct = Number(config.percentual_millenio ?? 0);
+  const exemplo = 20;
+  return (
+    <form onSubmit={enviar} className="cartao space-y-4">
+      <TituloComAjuda titulo="Tarifa do ponto">
+        <span className="block">
+          Porcentagem que a Millênio fica de cada corrida feita por motorista do tipo App.
+          O cliente continua vendo o valor total; o motorista vê o valor que vai receber (o total menos esta porcentagem).
+        </span>
+        <span className="mt-2 block">Essa parte é descontada do saldo pré-pago do motorista App quando a corrida termina.</span>
+        <span className="mt-2 block">Não vale para motoristas do tipo Ponto: eles recebem o valor total.</span>
+      </TituloComAjuda>
+      <div className="campos-alinhados sm:grid-cols-2">
+        <div>
+          <label className="rotulo" htmlFor="pmil">Porcentagem da Millênio (%)</label>
+          <input id="pmil" name="percentual_millenio" className="campo" inputMode="decimal" required defaultValue={fmt(pct)} />
+        </div>
+      </div>
+      <p className="text-xs text-gray-600">
+        Exemplo com o valor salvo: numa corrida de {formatarReais(exemplo)}, a Millênio fica com{" "}
+        {formatarReais(Math.round(exemplo * pct) / 100)} e o motorista App recebe{" "}
+        {formatarReais(exemplo - Math.round(exemplo * pct) / 100)}.
+      </p>
+      {rodape}
+    </form>
+  );
+}
+
 function DinamicaAgora({ config, aoSalvar }: { config: ConfigEmpresa; aoSalvar: () => void }) {
   const { salvar, setErro, rodape } = useSalvar(aoSalvar);
 
@@ -140,20 +180,17 @@ function DinamicaAgora({ config, aoSalvar }: { config: ConfigEmpresa; aoSalvar: 
 }
 
 function SaldoPrePago({ config, aoSalvar }: { config: ConfigEmpresa; aoSalvar: () => void }) {
-  const { salvar, setErro, rodape } = useSalvar(aoSalvar);
+  const { salvar, rodape } = useSalvar(aoSalvar);
 
   function enviar(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const f = new FormData(e.currentTarget);
-    const pct = num(f.get("desconto_percentual") || "0");
-    const fixo = num(f.get("desconto_fixo") || "0");
-    if (!(pct >= 0 && pct <= 100)) return setErro("O percentual deve ficar entre 0 e 100");
-    if (!(fixo >= 0)) return setErro("O valor fixo não pode ser negativo");
+    // O desconto de cada corrida é a porcentagem da tarifa do ponto; as regras antigas ficam como estão.
     salvar(() =>
       criarClienteNavegador().rpc("atualizar_saldo_regras", {
         p_controle_saldo: f.get("controle_saldo") === "on",
-        p_desconto_percentual: pct,
-        p_desconto_fixo: fixo,
+        p_desconto_percentual: Number(config.desconto_percentual),
+        p_desconto_fixo: Number(config.desconto_fixo),
       }),
     );
   }
@@ -162,29 +199,18 @@ function SaldoPrePago({ config, aoSalvar }: { config: ConfigEmpresa; aoSalvar: (
     <form onSubmit={enviar} className="cartao space-y-4">
       <TituloComAjuda titulo="Saldo pré-pago dos motoristas">
         <span className="block">
-          Cada corrida concluída é descontada do saldo do motorista, e quem fica sem saldo deixa de receber corridas.
+          A cada corrida concluída por motorista do tipo App, a parte da Millênio (porcentagem da “Tarifa do ponto”)
+          é descontada do saldo dele. Quem fica sem saldo deixa de receber corridas.
         </span>
-        <span className="mt-2 block">
-          Exemplos: 100% e R$ 0,00 desconta o valor inteiro da corrida; 10% e R$ 0,00 desconta uma comissão;
-          0% e R$ 1,50 desconta uma taxa fixa.
-        </span>
+        <span className="mt-2 block">Motoristas do tipo Ponto não precisam de saldo e não têm desconto.</span>
       </TituloComAjuda>
       <label className="flex items-center gap-2 font-semibold">
         <input type="checkbox" name="controle_saldo" defaultChecked={config.controle_saldo} />
         Ligar controle de saldo
       </label>
-      <div className="campos-alinhados sm:grid-cols-2">
-        <div>
-          <label className="rotulo" htmlFor="desconto_percentual">Desconto: % do valor da corrida</label>
-          <input id="desconto_percentual" name="desconto_percentual" className="campo" inputMode="decimal"
-            defaultValue={fmt(config.desconto_percentual)} />
-        </div>
-        <div>
-          <label className="rotulo" htmlFor="desconto_fixo">+ Valor fixo por corrida (R$)</label>
-          <input id="desconto_fixo" name="desconto_fixo" className="campo" inputMode="decimal"
-            defaultValue={reais(config.desconto_fixo)} />
-        </div>
-      </div>
+      <p className="text-sm">
+        Desconto por corrida agora: <strong>{fmt(Number(config.percentual_millenio ?? 0))}% do valor</strong> (motoristas App).
+      </p>
       <p className="text-xs text-gray-600">As recargas e o extrato de cada motorista ficam na seção “Saldo dos motoristas”.</p>
       {rodape}
     </form>

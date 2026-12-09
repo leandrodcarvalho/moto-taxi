@@ -8,6 +8,7 @@ import { celularValido, normalizarCelular, type Canal } from "@/lib/contato";
 import { EMPRESA_SLUG } from "@/lib/empresa";
 import { mascararTelefone } from "@/lib/mascaras";
 import { AvisoLimiteSms, textoEspera, useLimiteSms } from "@/components/LimiteSms";
+import { AvisoRecargaInicial } from "./AvisoRecargaInicial";
 
 type Etapa = "dados" | "codigo" | "enviado";
 
@@ -20,10 +21,12 @@ export function AutocadastroMotorista({
   logado,
   ficha,
   contrato,
+  telefoneSuporte,
 }: {
   logado: boolean;
   ficha?: DadosFicha;
   contrato: string | null;
+  telefoneSuporte: string | null;
 }) {
   const supabase = criarClienteNavegador();
   const [etapa, setEtapa] = useState<Etapa>("dados");
@@ -133,6 +136,7 @@ export function AutocadastroMotorista({
           aprovar o cadastro. Depois da aprovação, é só entrar no app com o mesmo
           {canal === "celular" ? " celular" : " e-mail"} e senha.
         </p>
+        <AvisoRecargaInicial telefone={telefoneSuporte} />
         <p className="text-sm text-gray-600">Enquanto isso, você pode usar o app para pedir corridas.</p>
         <Link href="/solicitar" className="botao-contorno w-full">Ir para o app</Link>
       </section>

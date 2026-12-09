@@ -43,6 +43,7 @@ export async function POST(request: Request) {
         destino_lat: est.destinoPonto?.lat ?? null,
         destino_lng: est.destinoPonto?.lng ?? null,
         forma_pagamento: formaPagamento,
+        referencia: typeof pedido.referencia === "string" ? pedido.referencia.trim().slice(0, 200) || null : null,
       })
       .select()
       .single();

@@ -17,10 +17,10 @@ import { useCompartilharPosicao } from "./useCompartilharPosicao";
 import { RecusarCorrida } from "./RecusarCorrida";
 import { SaldoMotorista } from "./SaldoMotorista";
 import { MinhasRecusas } from "./MinhasRecusas";
-import { mascararTelefone } from "@/lib/mascaras";
 import { MensagensCorrida } from "@/components/MensagensCorrida";
 
-type Cliente = { nome_completo: string; telefone: string | null; rua: string | null; numero: string | null; bairro: string | null };
+// O telefone do cliente não é mostrado ao motorista: o contato é pelas mensagens da corrida.
+type Cliente = { nome_completo: string };
 type CorridaMotorista = Corrida & { cliente: Cliente | null; mediaCliente: number | null; avaliada: boolean };
 
 export function PainelMotorista({
@@ -44,7 +44,7 @@ export function PainelMotorista({
   const carregar = useCallback(async () => {
     const { data } = await supabase
       .from("corridas")
-      .select("*, cliente:perfis!corridas_cliente_id_fkey(nome_completo, telefone, rua, numero, bairro)")
+      .select("*, cliente:perfis!corridas_cliente_id_fkey(nome_completo)")
       .eq("motorista_id", motoristaId)
       .in("status", ["atribuida", "em_andamento", "concluida"])
       .order("solicitada_em", { ascending: false })
@@ -100,12 +100,7 @@ export function PainelMotorista({
           </div>
           <Protocolo numero={c.protocolo} />
           <MediaNota media={c.mediaCliente} />
-          {c.cliente?.telefone && (
-            <a href={`https://wa.me/${c.cliente.telefone.replace(/\D/g, "")}`} className="block text-sm font-bold text-verde underline">
-              {mascararTelefone(c.cliente.telefone)} (WhatsApp)
-            </a>
-          )}
-          <Trajeto corrida={c} />
+          <Trajeto corrida={c} paraMotorista />
           {(c.status === "atribuida" || c.status === "em_andamento") && (
             <>
               <MapaCorrida corrida={c} motoristaId={motoristaId} />

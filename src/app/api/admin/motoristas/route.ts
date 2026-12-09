@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { criarClienteAdmin } from "@/lib/supabase/server";
 import { normalizarCelular, celularValido } from "@/lib/contato";
 import { exigirAdminApi } from "@/lib/adminApi";
-import { camposMotorista, camposPerfil, enviarDocumentos } from "@/lib/cadastroMotorista";
+import { camposMotorista, camposPerfil, categoriaMotorista, enviarDocumentos } from "@/lib/cadastroMotorista";
 
 /** Cadastro completo de motorista feito pelo administrador (dados, moto, CNH e documentos). */
 export async function POST(request: Request) {
@@ -17,6 +17,9 @@ export async function POST(request: Request) {
 
   if (!perfil.nome_completo || !telefone || !senha || !moto.marca || !moto.modelo || !moto.cor || !moto.placa) {
     return NextResponse.json({ erro: "Preencha nome, telefone, senha e os dados da moto" }, { status: 400 });
+  }
+  if (!(moto.formas_pagamento as string[]).length) {
+    return NextResponse.json({ erro: "Marque pelo menos uma forma de pagamento que o motorista aceita" }, { status: 400 });
   }
   if (!celularValido(telefone)) return NextResponse.json({ erro: "Telefone inválido" }, { status: 400 });
   if (senha.length < 6) return NextResponse.json({ erro: "A senha precisa de 6 caracteres ou mais" }, { status: 400 });
@@ -39,7 +42,7 @@ export async function POST(request: Request) {
   try {
     const { error: e1 } = await service.from("perfis").update({ ...perfil, papel: "motorista" }).eq("id", id);
     if (e1) throw e1;
-    const { error: e2 } = await service.from("motoristas").insert({ ...moto, perfil_id: id, empresa_id: admin.empresaId });
+    const { error: e2 } = await service.from("motoristas").insert({ ...moto, categoria: categoriaMotorista(f), perfil_id: id, empresa_id: admin.empresaId });
     if (e2) throw e2;
     const docs = await enviarDocumentos(service, f, admin.empresaId, id);
     if (Object.keys(docs).length) {

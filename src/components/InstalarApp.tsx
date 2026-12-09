@@ -38,7 +38,7 @@ export function InstalarApp() {
           }
         }}
       >
-        📲 Instalar o app no celular
+        Instalar o app no celular
       </button>
       {ajuda && (
         <p className="rounded-lg bg-white/10 p-3 text-sm">
