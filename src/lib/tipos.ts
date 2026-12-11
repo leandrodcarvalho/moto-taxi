@@ -55,7 +55,9 @@ export type Corrida = {
   percentual_millenio: number | null;
   valor_millenio: number | null;
   motivo_cancelamento?: string | null;
-  cancelada_por?: "cliente" | "central" | null;
+  cancelada_por?: "cliente" | "central" | "motorista" | null;
+  aviso_motorista_visto?: boolean;
+  aviso_cliente_visto?: boolean;
 };
 
 /** Valor que fica com o motorista: o valor da corrida menos a parte da Millenio (só motorista App). */

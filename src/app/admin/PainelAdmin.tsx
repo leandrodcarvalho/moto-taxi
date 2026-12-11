@@ -164,7 +164,7 @@ export function PainelAdmin({
                   )}
                   {c.status === "cancelada" && (c.cancelada_por || c.motivo_cancelamento) && (
                     <p className="rounded-lg bg-red-50 px-3 py-1.5 text-sm text-red-800">
-                      Cancelada {c.cancelada_por === "cliente" ? "pelo cliente" : c.cancelada_por === "central" ? "pela central" : ""}
+                      Cancelada {c.cancelada_por === "cliente" ? "pelo cliente" : c.cancelada_por === "central" ? "pela central" : c.cancelada_por === "motorista" ? "pelo motorista" : ""}
                       {c.motivo_cancelamento && <>: <strong>{c.motivo_cancelamento}</strong></>}
                     </p>
                   )}
