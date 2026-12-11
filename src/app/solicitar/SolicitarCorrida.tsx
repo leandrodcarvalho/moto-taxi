@@ -222,18 +222,34 @@ function NovaCorrida({ aoCriar, enderecoCasa }: { aoCriar: () => void; enderecoC
             else { setDestinoPonto(ponto); setDestino(texto); }
           }}
         />
-        <CampoEndereco id="origem" rotulo="De onde você sai?" valor={origem} perto={perto} salvo={enderecoCasa}
-          aoDigitar={(t) => { setOrigem(t); setOrigemPonto(null); setEstimativa(null); }}
-          aoEscolher={(t, p) => { setOrigem(t); setOrigemPonto(p); setEstimativa(null); }} />
-        <div>
-          <label className="rotulo" htmlFor="referencia">Referência (opcional)</label>
-          <input id="referencia" className="campo" maxLength={200} value={referencia}
-            placeholder="Ex.: portão azul, em frente à padaria"
-            onChange={(e) => setReferencia(e.target.value)} />
-        </div>
-        <CampoEndereco id="destino" rotulo="Para onde vai?" valor={destino} perto={perto} salvo={enderecoCasa}
-          aoDigitar={(t) => { setDestino(t); setDestinoPonto(null); setEstimativa(null); }}
-          aoEscolher={(t, p) => { setDestino(t); setDestinoPonto(p); setEstimativa(null); }} />
+        {/* Bloco A: saída. A referência fica dentro dele, para ficar claro que é um complemento da origem. */}
+        <fieldset className="space-y-3 rounded-xl border-2 border-limao bg-limao/10 p-3">
+          <legend className="flex items-center gap-2 px-1 text-sm font-extrabold text-verde-escuro">
+            <span aria-hidden className="grid h-6 w-6 place-items-center rounded-full bg-limao text-xs font-extrabold text-preto">A</span>
+            Saída
+          </legend>
+          <CampoEndereco id="origem" rotulo="De onde você sai?" valor={origem} perto={perto} salvo={enderecoCasa}
+            aoDigitar={(t) => { setOrigem(t); setOrigemPonto(null); setEstimativa(null); }}
+            aoEscolher={(t, p) => { setOrigem(t); setOrigemPonto(p); setEstimativa(null); }} />
+          <div>
+            <label className="rotulo" htmlFor="referencia">Referência do local de saída (opcional)</label>
+            <input id="referencia" className="campo" maxLength={200} value={referencia}
+              placeholder="Ex.: portão azul, em frente à padaria"
+              onChange={(e) => setReferencia(e.target.value)} />
+            <p className="mt-1 text-xs text-gray-600">Ajuda o motorista a te encontrar no ponto de saída.</p>
+          </div>
+        </fieldset>
+
+        {/* Bloco B: destino, separado da saída. */}
+        <fieldset className="space-y-3 rounded-xl border-2 border-verde bg-verde/5 p-3">
+          <legend className="flex items-center gap-2 px-1 text-sm font-extrabold text-verde-escuro">
+            <span aria-hidden className="grid h-6 w-6 place-items-center rounded-full bg-verde text-xs font-extrabold text-white">B</span>
+            Destino
+          </legend>
+          <CampoEndereco id="destino" rotulo="Para onde vai?" valor={destino} perto={perto} salvo={enderecoCasa}
+            aoDigitar={(t) => { setDestino(t); setDestinoPonto(null); setEstimativa(null); }}
+            aoEscolher={(t, p) => { setDestino(t); setDestinoPonto(p); setEstimativa(null); }} />
+        </fieldset>
 
         {!estimativa && (
           <button className="botao w-full" disabled={ocupado}>

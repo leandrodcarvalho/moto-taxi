@@ -37,11 +37,6 @@ export default async function PaginaSolicitar() {
             <Link href="/quero-ser-motorista" className="font-bold text-verde underline">Continuar de onde parei</Link>
           </p>
         )}
-        {!situacao && (
-          <p className="text-center text-sm">
-            <Link href="/quero-ser-motorista" className="font-bold text-verde underline">🏍️ Quero ser motorista</Link>
-          </p>
-        )}
         <AvisoSuporte telefone={config.telefone_suporte} horario={config.horario_suporte} />
       </main>
     </>
