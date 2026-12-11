@@ -17,7 +17,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
   const f = await request.formData();
   const perfil = camposPerfil(f);
   const moto = camposMotorista(f);
-  if (!perfil.nome_completo || !moto.marca || !moto.modelo || !moto.cor || !moto.placa) {
+  if (!perfil.nome_completo || !moto.modelo || !moto.cor || !moto.placa) {
     return NextResponse.json({ erro: "Nome e dados da moto são obrigatórios" }, { status: 400 });
   }
   if (!(moto.formas_pagamento as string[]).length) {

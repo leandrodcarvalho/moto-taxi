@@ -28,9 +28,8 @@ type Ficha = DadosFicha & {
 function pendencias(m: Ficha): string[] {
   const p: string[] = [];
   if (!m.cpf) p.push("CPF");
-  if (!m.cnh_numero || !m.cnh_validade) p.push("dados da CNH");
+  if (!m.cnh_validade) p.push("validade da CNH");
   if (m.cnh_validade && m.cnh_validade < new Date().toISOString().slice(0, 10)) p.push("CNH vencida");
-  if (!m.moto_renavam) p.push("RENAVAM");
   if (!m.perfis?.endereco) p.push("endereço");
   for (const [, coluna, rotulo] of DOCS) if (!m[coluna]) p.push(rotulo.toLowerCase());
   return p;
@@ -143,7 +142,7 @@ export function MotoristasAdmin({ empresaId, novoInicial = false }: { empresaId:
                   {m.perfis?.telefone && mascararTelefone(m.perfis.telefone)} · {m.marca} {m.modelo} {m.moto_ano ?? ""} · {m.cor} · {m.placa}
                 </p>
                 {m.cnh_validade && (
-                  <p className="text-sm text-gray-600">CNH {m.cnh_categoria ?? ""} válida até {formatarData(m.cnh_validade)}</p>
+                  <p className="text-sm text-gray-600">CNH válida até {formatarData(m.cnh_validade)}</p>
                 )}
                 <p className="text-sm text-gray-600">Aceita: {textoFormas(m.formas_pagamento)}</p>
               </div>

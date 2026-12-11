@@ -78,7 +78,7 @@ export function SolicitarCorrida({ clienteId }: { clienteId: string }) {
       const p = (m?.perfis ?? null) as unknown as { nome_completo: string; telefone: string | null } | null;
       setMotorista(
         m && p
-          ? { nome: p.nome_completo, telefone: p.telefone, veiculo: `${m.marca} ${m.modelo} · ${m.cor}`, placa: m.placa, media }
+          ? { nome: p.nome_completo, telefone: p.telefone, veiculo: `${[m.marca, m.modelo].filter(Boolean).join(" ")} · ${m.cor}`, placa: m.placa, media }
           : null,
       );
     } else {

@@ -18,7 +18,7 @@ export type Perfil = {
 
 export type Motorista = {
   perfil_id: string;
-  marca: string;
+  marca: string | null;
   modelo: string;
   cor: string;
   placa: string;

@@ -14,7 +14,7 @@ type Pessoa = { nome_completo: string; telefone: string | null } | null;
 type CorridaAdmin = Corrida & { cliente: Pessoa; motorista: Pessoa };
 type MotoristaLista = {
   perfil_id: string;
-  marca: string;
+  marca: string | null;
   modelo: string;
   cor: string;
   placa: string;

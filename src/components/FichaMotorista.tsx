@@ -7,7 +7,7 @@ import { FORMAS_PAGAMENTO, type Ponto } from "@/lib/tipos";
 
 /** Dados da ficha já salva (para editar). */
 export type DadosFicha = {
-  marca: string; modelo: string; cor: string; placa: string;
+  marca: string | null; modelo: string; cor: string; placa: string;
   moto_ano: number | null; moto_renavam: string | null;
   cpf: string | null; rg: string | null;
   cnh_numero: string | null; cnh_categoria: string | null; cnh_validade: string | null;
@@ -104,19 +104,15 @@ export function CamposFichaMotorista({
 
       {tem("cnh") && <>
       <p className={secao}>CNH</p>
-      <Campo nome="cnh_numero" rotulo="Número da CNH" valor={ficha?.cnh_numero} inputMode="numeric" obrigatorio={ob} />
-      <Campo nome="cnh_categoria" rotulo="Categoria" valor={ficha?.cnh_categoria} placeholder="A" obrigatorio={ob} />
-      <Campo nome="cnh_validade" rotulo="Validade" tipo="date" valor={ficha?.cnh_validade} obrigatorio={ob} />
+      <Campo nome="cnh_validade" rotulo="Validade da CNH" tipo="date" valor={ficha?.cnh_validade} obrigatorio={ob} />
       </>}
 
       {tem("moto") && <>
       <p className={secao}>Moto</p>
-      <Campo nome="marca" rotulo="Marca" valor={ficha?.marca} obrigatorio />
       <Campo nome="modelo" rotulo="Modelo" valor={ficha?.modelo} obrigatorio />
       <Campo nome="moto_ano" rotulo="Ano" tipo="number" valor={ficha?.moto_ano} min={1980} max={2100} obrigatorio={ob} />
       <Campo nome="cor" rotulo="Cor" valor={ficha?.cor} obrigatorio />
       <Campo nome="placa" rotulo="Placa" valor={ficha?.placa} obrigatorio />
-      <Campo nome="moto_renavam" rotulo="RENAVAM" valor={ficha?.moto_renavam} inputMode="numeric" obrigatorio={ob} />
       </>}
 
       {tem("pagamento") && <>

@@ -36,16 +36,12 @@ export function categoriaMotorista(f: FormData): "app" | "ponto" {
 export function camposMotorista(f: FormData) {
   const ano = texto(f, "moto_ano");
   const c: Record<string, string | number | boolean | string[] | null> = {
-    marca: texto(f, "marca"),
     modelo: texto(f, "modelo"),
     cor: texto(f, "cor"),
     placa: texto(f, "placa")?.toUpperCase() ?? null,
     moto_ano: ano ? Number(ano) || null : null,
-    moto_renavam: texto(f, "moto_renavam"),
     cpf: texto(f, "cpf"),
     rg: texto(f, "rg"),
-    cnh_numero: texto(f, "cnh_numero"),
-    cnh_categoria: texto(f, "cnh_categoria")?.toUpperCase() ?? null,
     cnh_validade: texto(f, "cnh_validade"),
     formas_pagamento: formasPagamento(f),
   };

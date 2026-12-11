@@ -46,8 +46,7 @@ export default async function Privacidade() {
             Do motorista, a posição é enviada enquanto ele está <em>disponível</em> ou atendendo uma corrida,
             para o cliente acompanhar a chegada e para a central oferecer a chamada ao motorista mais perto.
             Fora disso, a localização não é coletada.</p>
-          <p><strong>Dos motoristas:</strong> CPF, RG, CNH, dados da moto (marca, modelo, cor, ano, placa,
-            RENAVAM), foto e documentos enviados no cadastro (CNH, documento da moto e comprovante de
+          <p><strong>Dos motoristas:</strong> CPF, RG, validade da CNH, dados da moto (modelo, cor, ano e placa), foto e documentos enviados no cadastro (CNH, documento da moto e comprovante de
             residência), saldo e extrato, e o aceite do contrato (data, hora, endereço IP e aparelho).</p>
           <p><strong>Do aparelho:</strong> no app de celular, um código para envio de notificações
             (por exemplo, o aviso de chamada nova ao motorista).</p>

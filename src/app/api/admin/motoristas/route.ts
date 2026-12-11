@@ -15,7 +15,7 @@ export async function POST(request: Request) {
   const telefone = String(f.get("telefone") ?? "");
   const senha = String(f.get("senha") ?? "");
 
-  if (!perfil.nome_completo || !telefone || !senha || !moto.marca || !moto.modelo || !moto.cor || !moto.placa) {
+  if (!perfil.nome_completo || !telefone || !senha || !moto.modelo || !moto.cor || !moto.placa) {
     return NextResponse.json({ erro: "Preencha nome, telefone, senha e os dados da moto" }, { status: 400 });
   }
   if (!(moto.formas_pagamento as string[]).length) {
