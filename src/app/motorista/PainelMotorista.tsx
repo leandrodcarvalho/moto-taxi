@@ -94,9 +94,9 @@ export function PainelMotorista({
 
       {corridas.map((c) => (
         <article key={c.id} className="cartao space-y-3">
-          <div className="flex items-center justify-between">
-            <p className="text-lg font-bold">{c.cliente?.nome_completo}</p>
-            <StatusCorridaSelo status={c.status} />
+          <div className="flex items-center justify-between gap-2">
+            <p className="min-w-0 text-lg font-bold">{c.cliente?.nome_completo}</p>
+            <StatusCorridaSelo status={c.status} paraMotorista />
           </div>
           <Protocolo numero={c.protocolo} />
           <MediaNota media={c.mediaCliente} />

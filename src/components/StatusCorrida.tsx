@@ -8,10 +8,13 @@ const COR: Record<StatusCorrida, string> = {
   cancelada: "bg-red-100 text-red-800",
 };
 
-export function StatusCorridaSelo({ status }: { status: StatusCorrida }) {
+/** Na tela do motorista, a corrida aceita mostra "Cliente aguardando" em vez de "Motorista a caminho". */
+const ROTULO_MOTORISTA: Partial<Record<StatusCorrida, string>> = { atribuida: "Cliente aguardando" };
+
+export function StatusCorridaSelo({ status, paraMotorista = false }: { status: StatusCorrida; paraMotorista?: boolean }) {
   return (
-    <span className={`rounded-full px-3 py-1 text-xs font-bold uppercase ${COR[status]}`}>
-      {ROTULO_STATUS[status]}
+    <span className={`inline-flex shrink-0 items-center whitespace-nowrap rounded-full px-3 py-1 text-xs font-bold uppercase leading-none ${COR[status]}`}>
+      {(paraMotorista && ROTULO_MOTORISTA[status]) || ROTULO_STATUS[status]}
     </span>
   );
 }
