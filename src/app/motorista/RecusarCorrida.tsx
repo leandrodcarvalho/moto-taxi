@@ -3,7 +3,10 @@
 import { useState } from "react";
 import { criarClienteNavegador } from "@/lib/supabase/client";
 
-/** Botão de recusa: a corrida volta para a central e a recusa fica registrada. */
+/**
+ * Botão "Cancelar a corrida" do motorista. Funciona como uma recusa: a corrida volta para a
+ * distribuição (próximo motorista) e fica registrada em "Recusas".
+ */
 export function RecusarCorrida({ corridaId, aoRecusar }: { corridaId: string; aoRecusar: () => void }) {
   const [aberto, setAberto] = useState(false);
   const [motivo, setMotivo] = useState("");
@@ -12,8 +15,8 @@ export function RecusarCorrida({ corridaId, aoRecusar }: { corridaId: string; ao
 
   if (!aberto) {
     return (
-      <button className="botao-contorno w-full border-red-700 text-red-700 hover:bg-red-700" onClick={() => setAberto(true)}>
-        Recusar corrida
+      <button className="botao w-full bg-red-700 hover:bg-red-800" onClick={() => setAberto(true)}>
+        Cancelar a corrida
       </button>
     );
   }
@@ -33,15 +36,15 @@ export function RecusarCorrida({ corridaId, aoRecusar }: { corridaId: string; ao
 
   return (
     <div className="space-y-2 rounded-xl bg-red-50 p-3">
-      <p className="text-sm font-bold text-red-800">Recusar esta corrida?</p>
-      <p className="text-xs text-red-800">A corrida volta para a central e a recusa fica registrada com data e hora.</p>
+      <p className="text-sm font-bold text-red-800">Cancelar esta corrida?</p>
+      <p className="text-xs text-red-800">A corrida passa para outro motorista e fica registrada como recusa, com data e hora.</p>
       <textarea className="campo" rows={2} placeholder="Motivo (opcional)" value={motivo}
         onChange={(e) => setMotivo(e.target.value)} />
       {erro && <p className="text-sm text-red-700">{erro}</p>}
       <div className="flex gap-2">
         <button className="botao-contorno flex-1" onClick={() => setAberto(false)} disabled={enviando}>Voltar</button>
         <button className="botao flex-1 bg-red-700 hover:bg-red-800" onClick={recusar} disabled={enviando}>
-          {enviando ? "Enviando..." : "Confirmar recusa"}
+          {enviando ? "Enviando..." : "Confirmar cancelamento"}
         </button>
       </div>
     </div>
