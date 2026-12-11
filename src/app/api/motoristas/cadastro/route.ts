@@ -114,14 +114,10 @@ async function salvarDados({ service, userId, ficha }: Contexto, c: Record<strin
   const lng = Number(c.endereco_lng);
 
   const moto = {
-    marca: texto(c.marca),
     modelo: texto(c.modelo),
     cor: texto(c.cor),
     placa: texto(c.placa)?.toUpperCase() ?? null,
     moto_ano: ano,
-    moto_renavam: texto(c.moto_renavam),
-    cnh_numero: texto(c.cnh_numero),
-    cnh_categoria: texto(c.cnh_categoria)?.toUpperCase() ?? null,
     cnh_validade: texto(c.cnh_validade),
     formas_pagamento: formas,
   };
@@ -129,8 +125,8 @@ async function salvarDados({ service, userId, ficha }: Contexto, c: Record<strin
 
   const faltando = [
     !endereco && "endereço",
-    (!moto.cnh_numero || !moto.cnh_categoria || !moto.cnh_validade) && "dados da CNH",
-    (!moto.marca || !moto.modelo || !moto.cor || !moto.placa || !moto.moto_ano || !moto.moto_renavam) && "dados da moto",
+    !moto.cnh_validade && "validade da CNH",
+    (!moto.modelo || !moto.cor || !moto.placa || !moto.moto_ano) && "dados da moto",
     !formas.length && "formas de pagamento que você aceita",
   ].filter(Boolean);
   if (faltando.length) return erro(`Falta preencher: ${faltando.join(", ")}`);

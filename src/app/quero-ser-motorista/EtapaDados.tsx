@@ -20,8 +20,8 @@ export function EtapaDados({
     const f = new FormData(e.currentTarget);
     const formas = f.getAll("formas_pagamento").map(String);
     if (!formas.length) return setErro("Marque pelo menos uma forma de pagamento que você aceita.");
-    const campos = ["endereco", "endereco_lat", "endereco_lng", "cnh_numero", "cnh_categoria", "cnh_validade",
-      "marca", "modelo", "moto_ano", "cor", "placa", "moto_renavam"];
+    const campos = ["endereco", "endereco_lat", "endereco_lng", "cnh_validade",
+      "modelo", "moto_ano", "cor", "placa"];
     const corpo: Record<string, unknown> = { etapa: "dados", formas_pagamento: formas };
     for (const c of campos) corpo[c] = String(f.get(c) ?? "");
 
