@@ -62,7 +62,9 @@ export function SolicitarCorrida({ clienteId }: { clienteId: string }) {
       precisaAvaliar = !count;
     }
 
-    const mostrar = data && (ATIVAS.includes(data.status) || precisaAvaliar) ? data : null;
+    // Corrida cancelada pelo motorista: o cliente vê o aviso até fechar.
+    const avisoCancelamento = data?.status === "cancelada" && data.cancelada_por === "motorista" && !data.aviso_cliente_visto;
+    const mostrar = data && (ATIVAS.includes(data.status) || precisaAvaliar || avisoCancelamento) ? data : null;
     setCorrida(mostrar);
     setAvaliar(precisaAvaliar);
 
@@ -119,6 +121,23 @@ export function SolicitarCorrida({ clienteId }: { clienteId: string }) {
   if (carregando) return <p className="text-center">Carregando...</p>;
   if (!corrida) return <NovaCorrida aoCriar={carregar} enderecoCasa={enderecoCasa} />;
 
+  if (corrida.status === "cancelada") {
+    return (
+      <div className="cartao space-y-3 border-red-300">
+        <h1 className="titulo-marca text-2xl text-red-700">Corrida cancelada</h1>
+        <Protocolo numero={corrida.protocolo} />
+        <p>O motorista cancelou a sua corrida. <strong>Não haverá nenhum custo para você.</strong></p>
+        <p>Você pode fazer uma nova solicitação agora.</p>
+        <button
+          className="botao w-full"
+          onClick={async () => { await supabase.rpc("fechar_aviso_cancelamento", { p_corrida: corrida.id }); carregar(); }}
+        >
+          Fazer nova solicitação
+        </button>
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-4">
       <div className="cartao space-y-3">
@@ -166,7 +185,7 @@ function CancelarCorridaCliente({ corridaId, aoCancelar }: { corridaId: string; 
 
   if (!aberto) {
     return (
-      <button className="botao w-full bg-red-700 hover:bg-red-800" onClick={() => setAberto(true)}>
+      <button className="botao-perigo w-full" onClick={() => setAberto(true)}>
         Cancelar a corrida
       </button>
     );
@@ -198,7 +217,7 @@ function CancelarCorridaCliente({ corridaId, aoCancelar }: { corridaId: string; 
         <button className="botao-contorno flex-1" onClick={() => { setAberto(false); setErro(null); }} disabled={enviando}>
           Voltar
         </button>
-        <button className="botao flex-1 bg-red-700 hover:bg-red-800" onClick={cancelar} disabled={enviando || !motivo.trim()}>
+        <button className="botao-perigo flex-1" onClick={cancelar} disabled={enviando || !motivo.trim()}>
           {enviando ? "Cancelando..." : "Confirmar cancelamento"}
         </button>
       </div>

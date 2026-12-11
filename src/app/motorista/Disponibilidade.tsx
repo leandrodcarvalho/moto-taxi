@@ -3,20 +3,24 @@
 import { useEffect, useState } from "react";
 import { criarClienteNavegador } from "@/lib/supabase/client";
 import { pedirPermissaoAvisos } from "./avisos";
+import { enviarPosicao, obterPosicaoAtual } from "./useCompartilharPosicao";
 
 /** Liga/desliga o recebimento de chamadas automáticas. */
 export function Disponibilidade({
   motoristaId,
   aoMudar,
   erroPosicao,
+  posicaoNegada = false,
 }: {
   motoristaId: string;
   aoMudar: (v: boolean) => void;
   erroPosicao: string | null;
+  posicaoNegada?: boolean;
 }) {
   const supabase = criarClienteNavegador();
   const [disponivel, setDisponivel] = useState<boolean | null>(null);
   const [erro, setErro] = useState<string | null>(null);
+  const [ligando, setLigando] = useState(false);
 
   useEffect(() => {
     supabase.from("motoristas").select("disponivel").eq("perfil_id", motoristaId).single()
@@ -35,13 +39,34 @@ export function Disponibilidade({
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [motoristaId]);
 
+  // Se o motorista bloquear a localização, ele deixa de ficar disponível.
+  useEffect(() => {
+    if (!posicaoNegada || !disponivel) return;
+    supabase.rpc("definir_disponibilidade", { p_disponivel: false }).then(({ error }) => {
+      if (!error) { setDisponivel(false); aoMudar(false); }
+    });
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [posicaoNegada, disponivel]);
+
   if (disponivel === null) return null;
 
   async function alternar() {
     const novo = !disponivel;
     setErro(null);
-    if (novo) pedirPermissaoAvisos();
+    if (novo) {
+      pedirPermissaoAvisos();
+      // A localização é obrigatória: primeiro envia onde o motorista está, depois liga.
+      setLigando(true);
+      try {
+        const erroEnvio = await enviarPosicao(await obterPosicaoAtual());
+        if (erroEnvio) throw new Error(erroEnvio.message);
+      } catch (e) {
+        setLigando(false);
+        return setErro((e as Error).message);
+      }
+    }
     const { error } = await supabase.rpc("definir_disponibilidade", { p_disponivel: novo });
+    setLigando(false);
     if (error) return setErro(error.message);
     setDisponivel(novo);
     aoMudar(novo);
@@ -53,13 +78,18 @@ export function Disponibilidade({
         <div>
           <p className="font-bold">{disponivel ? "Você está disponível" : "Você está indisponível"}</p>
           <p className="text-sm text-gray-600">
-            {disponivel ? "As chamadas chegam aqui com aviso sonoro." : "Fique disponível para receber chamadas."}
+            {ligando
+              ? "Obtendo sua localização..."
+              : disponivel
+                ? "As chamadas chegam aqui com aviso sonoro."
+                : "Fique disponível para receber chamadas. A localização do celular precisa estar ligada."}
           </p>
         </div>
         <button
           role="switch"
           aria-checked={disponivel}
           onClick={alternar}
+          disabled={ligando}
           className={`relative h-8 w-14 shrink-0 rounded-full transition ${disponivel ? "bg-verde" : "bg-gray-300"}`}
         >
           <span className={`absolute top-1 h-6 w-6 rounded-full bg-white shadow transition ${disponivel ? "left-7" : "left-1"}`} />

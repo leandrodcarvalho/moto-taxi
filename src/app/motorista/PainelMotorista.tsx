@@ -36,6 +36,7 @@ export function PainelMotorista({
   const [corridas, setCorridas] = useState<CorridaMotorista[]>([]);
   const [versao, setVersao] = useState(0);
   const [disponivel, setDisponivel] = useState(false);
+  const [avisos, setAvisos] = useState<(Corrida & { cliente: Cliente | null })[]>([]);
   const emAtendimento = corridas.some((c) => c.status === "atribuida" || c.status === "em_andamento");
 
   // Compartilha a localização enquanto está disponível ou atendendo, para o mapa do cliente e a distribuição.
@@ -46,7 +47,7 @@ export function PainelMotorista({
       .from("corridas")
       .select("*, cliente:perfis!corridas_cliente_id_fkey(nome_completo)")
       .eq("motorista_id", motoristaId)
-      .in("status", ["atribuida", "em_andamento", "concluida"])
+      .in("status", ["atribuida", "em_andamento", "concluida", "cancelada"])
       .order("solicitada_em", { ascending: false })
       .limit(20);
 
@@ -54,7 +55,10 @@ export function PainelMotorista({
       .from("avaliacoes").select("corrida_id").eq("avaliador_id", motoristaId);
     const avaliadas = new Set((feitas ?? []).map((a) => a.corrida_id));
 
-    const lista = (data ?? []) as (Corrida & { cliente: Cliente | null })[];
+    const todas = (data ?? []) as (Corrida & { cliente: Cliente | null })[];
+    // Corrida cancelada pelo cliente (ou pela central) que o motorista ainda não viu vira aviso.
+    setAvisos(todas.filter((c) => c.status === "cancelada" && c.cancelada_por !== "motorista" && !c.aviso_motorista_visto));
+    const lista = todas.filter((c) => c.status !== "cancelada");
     const comMedia = await Promise.all(
       lista
         .filter((c) => c.status !== "concluida" || !avaliadas.has(c.id))
@@ -76,11 +80,36 @@ export function PainelMotorista({
     carregar();
   }
 
+  async function fecharAviso(id: string) {
+    await supabase.rpc("fechar_aviso_cancelamento", { p_corrida: id });
+    carregar();
+  }
+
+  const aviso = avisos[0];
+
   return (
     <div className="space-y-4">
+      {aviso && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4" role="alertdialog" aria-modal="true">
+          <div className="cartao w-full max-w-md space-y-3 border-red-300">
+            <p className="titulo-marca text-2xl text-red-700">Corrida cancelada</p>
+            <p>
+              {aviso.cancelada_por === "central" ? "A central" : `O cliente${aviso.cliente?.nome_completo ? ` ${aviso.cliente.nome_completo}` : ""}`}{" "}
+              cancelou a corrida <strong>{aviso.protocolo}</strong>.
+            </p>
+            {aviso.motivo_cancelamento && (
+              <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800">
+                <strong>Motivo:</strong> {aviso.motivo_cancelamento}
+              </p>
+            )}
+            <button className="botao w-full" onClick={() => fecharAviso(aviso.id)}>Fechar</button>
+          </div>
+        </div>
+      )}
       {controleSaldo && <SaldoMotorista motoristaId={motoristaId} versao={versao} />}
       {distribuicaoAutomatica && (
-        <Disponibilidade motoristaId={motoristaId} aoMudar={setDisponivel} erroPosicao={posicao.erro} />
+        <Disponibilidade motoristaId={motoristaId} aoMudar={setDisponivel} erroPosicao={posicao.erro}
+          posicaoNegada={posicao.negada} />
       )}
       <OfertaChamada motoristaId={motoristaId} aoAceitar={carregar} />
       <h1 className="titulo-marca text-3xl text-verde">Minhas corridas</h1>
