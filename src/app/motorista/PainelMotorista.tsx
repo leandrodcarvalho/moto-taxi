@@ -80,7 +80,8 @@ export function PainelMotorista({
     <div className="space-y-4">
       {controleSaldo && <SaldoMotorista motoristaId={motoristaId} versao={versao} />}
       {distribuicaoAutomatica && (
-        <Disponibilidade motoristaId={motoristaId} aoMudar={setDisponivel} erroPosicao={posicao.erro} />
+        <Disponibilidade motoristaId={motoristaId} aoMudar={setDisponivel} erroPosicao={posicao.erro}
+          posicaoNegada={posicao.negada} />
       )}
       <OfertaChamada motoristaId={motoristaId} aoAceitar={carregar} />
       <h1 className="titulo-marca text-3xl text-verde">Minhas corridas</h1>

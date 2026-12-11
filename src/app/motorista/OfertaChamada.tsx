@@ -110,7 +110,7 @@ export function OfertaChamada({ motoristaId, aoAceitar }: { motoristaId: string;
             onChange={(e) => setMotivo(e.target.value)} />
           <div className="grid grid-cols-2 gap-2">
             <button className="botao-contorno" onClick={() => setRecusando(false)}>Voltar</button>
-            <button className="botao bg-red-700 hover:bg-red-800" onClick={recusar}>Confirmar recusa</button>
+            <button className="botao-perigo" onClick={recusar}>Confirmar recusa</button>
           </div>
         </div>
       )}

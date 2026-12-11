@@ -166,7 +166,7 @@ function CancelarCorridaCliente({ corridaId, aoCancelar }: { corridaId: string; 
 
   if (!aberto) {
     return (
-      <button className="botao w-full bg-red-700 hover:bg-red-800" onClick={() => setAberto(true)}>
+      <button className="botao-perigo w-full" onClick={() => setAberto(true)}>
         Cancelar a corrida
       </button>
     );
@@ -198,7 +198,7 @@ function CancelarCorridaCliente({ corridaId, aoCancelar }: { corridaId: string; 
         <button className="botao-contorno flex-1" onClick={() => { setAberto(false); setErro(null); }} disabled={enviando}>
           Voltar
         </button>
-        <button className="botao flex-1 bg-red-700 hover:bg-red-800" onClick={cancelar} disabled={enviando || !motivo.trim()}>
+        <button className="botao-perigo flex-1" onClick={cancelar} disabled={enviando || !motivo.trim()}>
           {enviando ? "Cancelando..." : "Confirmar cancelamento"}
         </button>
       </div>

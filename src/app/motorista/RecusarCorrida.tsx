@@ -15,7 +15,7 @@ export function RecusarCorrida({ corridaId, aoRecusar }: { corridaId: string; ao
 
   if (!aberto) {
     return (
-      <button className="botao w-full bg-red-700 hover:bg-red-800" onClick={() => setAberto(true)}>
+      <button className="botao-perigo w-full" onClick={() => setAberto(true)}>
         Cancelar a corrida
       </button>
     );
@@ -43,7 +43,7 @@ export function RecusarCorrida({ corridaId, aoRecusar }: { corridaId: string; ao
       {erro && <p className="text-sm text-red-700">{erro}</p>}
       <div className="flex gap-2">
         <button className="botao-contorno flex-1" onClick={() => setAberto(false)} disabled={enviando}>Voltar</button>
-        <button className="botao flex-1 bg-red-700 hover:bg-red-800" onClick={recusar} disabled={enviando}>
+        <button className="botao-perigo flex-1" onClick={recusar} disabled={enviando}>
           {enviando ? "Enviando..." : "Confirmar cancelamento"}
         </button>
       </div>
