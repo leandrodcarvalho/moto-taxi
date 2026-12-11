@@ -5,6 +5,7 @@ import { data as formatarData, dataHora } from "@/lib/datas";
 import { criarClienteNavegador } from "@/lib/supabase/client";
 import { CamposFichaMotorista, DOCS, type DadosFicha } from "@/components/FichaMotorista";
 import { aoDigitarComMascara, mascararTelefone } from "@/lib/mascaras";
+import { useTempoRealCorridas } from "@/hooks/useTempoReal";
 import { ROTULO_CATEGORIA, ROTULO_PAGAMENTO, type CategoriaMotorista, type FormaPagamento } from "@/lib/tipos";
 
 type Situacao = "rascunho" | "pendente" | "aprovado" | "recusado";
@@ -35,6 +36,25 @@ function pendencias(m: Ficha): string[] {
   return p;
 }
 
+/** Situação do motorista neste momento, para a central saber quem pode pegar chamada. */
+type Agora = "disponivel" | "em_corrida" | "indisponivel";
+
+const ROTULO_AGORA: Record<Agora, string> = {
+  disponivel: "Disponível agora",
+  em_corrida: "Em corrida",
+  indisponivel: "Indisponível",
+};
+
+function SeloAgora({ agora }: { agora: Agora }) {
+  const cor = agora === "disponivel" ? "bg-verde text-white" : agora === "em_corrida" ? "bg-amarelo" : "bg-gray-200 text-gray-700";
+  return (
+    <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-bold ${cor}`}>
+      {agora === "disponivel" && <span className="h-2 w-2 animate-pulse rounded-full bg-limao" aria-hidden />}
+      {ROTULO_AGORA[agora]}
+    </span>
+  );
+}
+
 /** Selo com a categoria do motorista (App ou Ponto). */
 function SeloCategoria({ categoria }: { categoria: CategoriaMotorista | null }) {
   const c = categoria ?? "app";
@@ -57,6 +77,8 @@ export function MotoristasAdmin({ empresaId, novoInicial = false }: { empresaId:
   const [editando, setEditando] = useState<string | "novo" | null>(novoInicial ? "novo" : null);
   const [buscaNome, setBuscaNome] = useState("");
   const [filtroTipo, setFiltroTipo] = useState<"todos" | CategoriaMotorista>("todos");
+  const [filtroAgora, setFiltroAgora] = useState<"todos" | Agora>("todos");
+  const [emCorrida, setEmCorrida] = useState<Set<string>>(new Set());
 
   const carregar = useCallback(async () => {
     const { data } = await criarClienteNavegador()
@@ -68,19 +90,53 @@ export function MotoristasAdmin({ empresaId, novoInicial = false }: { empresaId:
     setLista(l);
   }, [empresaId]);
 
-  useEffect(() => { carregar(); }, [carregar]);
+  // Quem está levando passageiro agora continua "disponível" no app, mas não pode pegar outra chamada.
+  const carregarCorridas = useCallback(async () => {
+    const { data } = await criarClienteNavegador()
+      .from("corridas")
+      .select("motorista_id")
+      .eq("empresa_id", empresaId)
+      .in("status", ["atribuida", "em_andamento"]);
+    setEmCorrida(new Set((data ?? []).map((c) => c.motorista_id as string).filter(Boolean)));
+  }, [empresaId]);
+
+  useEffect(() => { carregar(); carregarCorridas(); }, [carregar, carregarCorridas]);
+
+  // A lista se atualiza sozinha quando um motorista liga/desliga a disponibilidade ou uma corrida muda.
+  useTempoRealCorridas(`motoristas-corridas-${empresaId}`, `empresa_id=eq.${empresaId}`, carregarCorridas);
+  useEffect(() => {
+    const supabase = criarClienteNavegador();
+    const canal = supabase
+      .channel(`motoristas-admin-${empresaId}`)
+      .on("postgres_changes",
+        { event: "UPDATE", schema: "public", table: "motoristas", filter: `empresa_id=eq.${empresaId}` },
+        (p) => {
+          const novo = p.new as Partial<Ficha> & { perfil_id: string };
+          setLista((l) => l.map((m) => m.perfil_id === novo.perfil_id
+            ? { ...m, disponivel: !!novo.disponivel, ativo: novo.ativo ?? m.ativo } : m));
+        })
+      .subscribe();
+    return () => { supabase.removeChannel(canal); };
+  }, [empresaId]);
+
+  const agoraDe = (m: Ficha): Agora =>
+    !m.ativo ? "indisponivel" : emCorrida.has(m.perfil_id) ? "em_corrida" : m.disponivel ? "disponivel" : "indisponivel";
 
   const termo = normalizar(buscaNome.trim());
   const filtrada = lista.filter((m) =>
     (!termo || normalizar(m.perfis?.nome_completo ?? "").includes(termo)) &&
     (filtroTipo === "todos" || (m.categoria ?? "app") === filtroTipo),
   );
-  const filtrando = !!termo || filtroTipo !== "todos";
+  const filtrando = !!termo || filtroTipo !== "todos" || filtroAgora !== "todos";
 
   const pendentes = filtrada
     .filter((m) => m.situacao === "pendente")
     .sort((a, b) => (a.cadastrado_em ?? "").localeCompare(b.cadastrado_em ?? ""));
-  const aprovados = filtrada.filter((m) => (m.situacao ?? "aprovado") === "aprovado");
+  const aprovadosTodos = lista.filter((m) => (m.situacao ?? "aprovado") === "aprovado");
+  const disponiveisAgora = aprovadosTodos.filter((m) => agoraDe(m) === "disponivel");
+  const qtdEmCorrida = aprovadosTodos.filter((m) => agoraDe(m) === "em_corrida").length;
+  const aprovados = filtrada.filter((m) =>
+    (m.situacao ?? "aprovado") === "aprovado" && (filtroAgora === "todos" || agoraDe(m) === filtroAgora));
   const recusados = filtrada.filter((m) => m.situacao === "recusado");
   const incompletos = filtrada
     .filter((m) => m.situacao === "rascunho")
@@ -99,7 +155,38 @@ export function MotoristasAdmin({ empresaId, novoInicial = false }: { empresaId:
         <FormMotorista aoSalvar={() => { setEditando(null); carregar(); }} />
       )}
 
-      <div className="cartao grid gap-3 sm:grid-cols-[minmax(0,1fr)_12rem]">
+      <section className={`cartao space-y-2 ${disponiveisAgora.length > 0 ? "border-verde bg-limao/10" : ""}`}>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h3 className="titulo-marca text-2xl text-verde-escuro">
+            Disponíveis para chamada agora ({disponiveisAgora.length})
+          </h3>
+          {filtroAgora !== "disponivel" && disponiveisAgora.length > 0 && (
+            <button className="botao-contorno px-3 py-1.5 text-sm" onClick={() => setFiltroAgora("disponivel")}>
+              Ver só os disponíveis
+            </button>
+          )}
+        </div>
+        {disponiveisAgora.length === 0 ? (
+          <p className="text-sm text-gray-600">Nenhum motorista disponível neste momento.</p>
+        ) : (
+          <ul className="flex flex-wrap gap-2">
+            {disponiveisAgora.map((m) => (
+              <li key={m.perfil_id} className="rounded-full bg-verde px-3 py-1 text-sm font-bold text-white">
+                {m.perfis?.nome_completo}
+                {m.perfis?.telefone && <span className="font-normal"> · {mascararTelefone(m.perfis.telefone)}</span>}
+              </li>
+            ))}
+          </ul>
+        )}
+        {qtdEmCorrida > 0 && (
+          <p className="text-sm text-gray-600">
+            {qtdEmCorrida === 1 ? "1 motorista está" : `${qtdEmCorrida} motoristas estão`} em corrida agora.
+          </p>
+        )}
+        <p className="text-xs text-gray-500">Atualiza sozinho quando o motorista liga ou desliga a disponibilidade no app.</p>
+      </section>
+
+      <div className="cartao grid gap-3 sm:grid-cols-[minmax(0,1fr)_12rem_12rem]">
         <div>
           <label className="rotulo" htmlFor="busca-motorista">Buscar por nome</label>
           <input id="busca-motorista" className="campo" placeholder="Digite o nome do motorista" value={buscaNome}
@@ -112,6 +199,16 @@ export function MotoristasAdmin({ empresaId, novoInicial = false }: { empresaId:
             <option value="todos">Todos</option>
             <option value="app">App</option>
             <option value="ponto">Ponto</option>
+          </select>
+        </div>
+        <div>
+          <label className="rotulo" htmlFor="filtro-agora">Situação agora</label>
+          <select id="filtro-agora" className="campo" value={filtroAgora}
+            onChange={(e) => setFiltroAgora(e.target.value as "todos" | Agora)}>
+            <option value="todos">Todos</option>
+            <option value="disponivel">Disponíveis agora</option>
+            <option value="em_corrida">Em corrida</option>
+            <option value="indisponivel">Indisponíveis</option>
           </select>
         </div>
       </div>
@@ -149,7 +246,7 @@ export function MotoristasAdmin({ empresaId, novoInicial = false }: { empresaId:
               <div className="flex flex-wrap gap-1">
                 <SeloCategoria categoria={m.categoria} />
                 {!m.ativo && <span className="rounded-full bg-gray-200 px-2 py-0.5 text-xs font-bold">Inativo</span>}
-                {m.disponivel && <span className="rounded-full bg-limao/40 px-2 py-0.5 text-xs font-bold">Disponível</span>}
+                {m.ativo && <SeloAgora agora={agoraDe(m)} />}
                 {pend.length === 0
                   ? <span className="rounded-full bg-verde px-2 py-0.5 text-xs font-bold text-white">Cadastro completo</span>
                   : <span className="rounded-full bg-amarelo px-2 py-0.5 text-xs font-bold">Falta: {pend.join(", ")}</span>}
