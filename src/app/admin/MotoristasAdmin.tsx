@@ -132,9 +132,6 @@ export function MotoristasAdmin({ empresaId, novoInicial = false }: { empresaId:
   const pendentes = filtrada
     .filter((m) => m.situacao === "pendente")
     .sort((a, b) => (a.cadastrado_em ?? "").localeCompare(b.cadastrado_em ?? ""));
-  const aprovadosTodos = lista.filter((m) => (m.situacao ?? "aprovado") === "aprovado");
-  const disponiveisAgora = aprovadosTodos.filter((m) => agoraDe(m) === "disponivel");
-  const qtdEmCorrida = aprovadosTodos.filter((m) => agoraDe(m) === "em_corrida").length;
   const aprovados = filtrada.filter((m) =>
     (m.situacao ?? "aprovado") === "aprovado" && (filtroAgora === "todos" || agoraDe(m) === filtroAgora));
   const recusados = filtrada.filter((m) => m.situacao === "recusado");
@@ -154,37 +151,6 @@ export function MotoristasAdmin({ empresaId, novoInicial = false }: { empresaId:
       {editando === "novo" && (
         <FormMotorista aoSalvar={() => { setEditando(null); carregar(); }} />
       )}
-
-      <section className={`cartao space-y-2 ${disponiveisAgora.length > 0 ? "border-verde bg-limao/10" : ""}`}>
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h3 className="titulo-marca text-2xl text-verde-escuro">
-            Disponíveis para chamada agora ({disponiveisAgora.length})
-          </h3>
-          {filtroAgora !== "disponivel" && disponiveisAgora.length > 0 && (
-            <button className="botao-contorno px-3 py-1.5 text-sm" onClick={() => setFiltroAgora("disponivel")}>
-              Ver só os disponíveis
-            </button>
-          )}
-        </div>
-        {disponiveisAgora.length === 0 ? (
-          <p className="text-sm text-gray-600">Nenhum motorista disponível neste momento.</p>
-        ) : (
-          <ul className="flex flex-wrap gap-2">
-            {disponiveisAgora.map((m) => (
-              <li key={m.perfil_id} className="rounded-full bg-verde px-3 py-1 text-sm font-bold text-white">
-                {m.perfis?.nome_completo}
-                {m.perfis?.telefone && <span className="font-normal"> · {mascararTelefone(m.perfis.telefone)}</span>}
-              </li>
-            ))}
-          </ul>
-        )}
-        {qtdEmCorrida > 0 && (
-          <p className="text-sm text-gray-600">
-            {qtdEmCorrida === 1 ? "1 motorista está" : `${qtdEmCorrida} motoristas estão`} em corrida agora.
-          </p>
-        )}
-        <p className="text-xs text-gray-500">Atualiza sozinho quando o motorista liga ou desliga a disponibilidade no app.</p>
-      </section>
 
       <div className="cartao grid gap-3 sm:grid-cols-[minmax(0,1fr)_12rem_12rem]">
         <div>
@@ -329,13 +295,13 @@ function CartaoPendente({ m, aoMudar }: { m: Ficha; aoMudar: () => void }) {
           <p className="mt-1 inline-block rounded-full bg-amarelo px-2 py-0.5 text-xs font-bold">Falta: {pend.join(", ")}</p>
         )}
       </div>
-      <div className="flex flex-wrap gap-2">
-        <button className="botao-contorno px-3 py-1.5 text-sm" onClick={() => setAberto(!aberto)}>
-          {aberto ? "Fechar ficha" : "Ver ficha e documentos"}
+      <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-start">
+        <button className="botao-contorno self-start px-3 py-1.5 text-sm" onClick={() => setAberto(!aberto)}>
+          {aberto ? "Fechar cadastro" : "Ver cadastro"}
         </button>
+        <BotoesAnalise id={m.perfil_id} aoMudar={aoMudar} />
       </div>
       {aberto && <FormMotorista ficha={m} aoSalvar={() => { setAberto(false); aoMudar(); }} />}
-      <BotoesAnalise id={m.perfil_id} aoMudar={aoMudar} />
     </article>
   );
 }

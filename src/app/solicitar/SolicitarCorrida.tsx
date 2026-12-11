@@ -148,16 +148,60 @@ export function SolicitarCorrida({ clienteId }: { clienteId: string }) {
         <MensagensCorrida corridaId={corrida.id} usuarioId={clienteId} outro="motorista" />
       )}
 
-      {corrida.status === "solicitada" && (
-        <button
-          className="botao-contorno w-full border-red-700 text-red-700 hover:bg-red-700"
-          onClick={async () => { await supabase.rpc("cancelar_corrida", { p_corrida: corrida.id }); carregar(); }}
-        >
-          Cancelar solicitação
-        </button>
+      {(corrida.status === "solicitada" || corrida.status === "atribuida") && (
+        <CancelarCorridaCliente corridaId={corrida.id} aoCancelar={carregar} />
       )}
 
       {avaliar && <Avaliacao corridaId={corrida.id} titulo="Como foi sua corrida?" aoAvaliar={carregar} />}
+    </div>
+  );
+}
+
+/** Cancelar a corrida (procurando motorista ou esperando ele chegar): o motivo é obrigatório. */
+function CancelarCorridaCliente({ corridaId, aoCancelar }: { corridaId: string; aoCancelar: () => void }) {
+  const [aberto, setAberto] = useState(false);
+  const [motivo, setMotivo] = useState("");
+  const [erro, setErro] = useState<string | null>(null);
+  const [enviando, setEnviando] = useState(false);
+
+  if (!aberto) {
+    return (
+      <button className="botao w-full bg-red-700 hover:bg-red-800" onClick={() => setAberto(true)}>
+        Cancelar a corrida
+      </button>
+    );
+  }
+
+  async function cancelar() {
+    if (!motivo.trim()) return setErro("Escreva o motivo do cancelamento.");
+    setErro(null);
+    setEnviando(true);
+    const { error } = await criarClienteNavegador().rpc("cancelar_corrida", {
+      p_corrida: corridaId,
+      p_motivo: motivo.trim(),
+    });
+    setEnviando(false);
+    if (error) return setErro(error.message);
+    setAberto(false);
+    aoCancelar();
+  }
+
+  return (
+    <div className="cartao space-y-2 border-red-200 bg-red-50">
+      <label className="text-sm font-bold text-red-800" htmlFor="motivo-cancelamento">
+        Por que você quer cancelar a corrida? *
+      </label>
+      <textarea id="motivo-cancelamento" className="campo" rows={3} required value={motivo}
+        placeholder="Ex.: demorou muito, mudei de planos..." onChange={(e) => setMotivo(e.target.value)} />
+      {erro && <p className="text-sm text-red-700">{erro}</p>}
+      <div className="flex gap-2">
+        <button className="botao-contorno flex-1" onClick={() => { setAberto(false); setErro(null); }} disabled={enviando}>
+          Voltar
+        </button>
+        <button className="botao flex-1 bg-red-700 hover:bg-red-800" onClick={cancelar} disabled={enviando || !motivo.trim()}>
+          {enviando ? "Cancelando..." : "Confirmar cancelamento"}
+        </button>
+      </div>
     </div>
   );
 }

@@ -94,9 +94,9 @@ export function PainelMotorista({
 
       {corridas.map((c) => (
         <article key={c.id} className="cartao space-y-3">
-          <div className="flex items-center justify-between">
-            <p className="text-lg font-bold">{c.cliente?.nome_completo}</p>
-            <StatusCorridaSelo status={c.status} />
+          <div className="flex items-center justify-between gap-2">
+            <p className="min-w-0 text-lg font-bold">{c.cliente?.nome_completo}</p>
+            <StatusCorridaSelo status={c.status} paraMotorista />
           </div>
           <Protocolo numero={c.protocolo} />
           <MediaNota media={c.mediaCliente} />
@@ -105,14 +105,14 @@ export function PainelMotorista({
             <>
               <MapaCorrida corrida={c} motoristaId={motoristaId} />
               <a
-                className="botao-contorno w-full"
+                className="botao w-full"
                 target="_blank"
                 rel="noreferrer"
                 href={c.status === "atribuida"
                   ? linkNavegacao({ lat: c.origem_lat, lng: c.origem_lng }, c.origem_endereco)
                   : linkNavegacao({ lat: c.destino_lat, lng: c.destino_lng }, c.destino_endereco)}
               >
-                🧭 Navegar até {c.status === "atribuida" ? "o cliente" : "o destino"}
+                {c.status === "atribuida" ? "Rota para o cliente" : "Rota para o destino"}
               </a>
               <MensagensCorrida corridaId={c.id} usuarioId={motoristaId} outro="cliente" />
             </>

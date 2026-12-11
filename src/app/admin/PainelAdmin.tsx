@@ -9,6 +9,7 @@ import { criarClienteNavegador } from "@/lib/supabase/client";
 import { formatarReais } from "@/lib/preco";
 import { ROTULO_CATEGORIA, valorDoMotorista, type CategoriaMotorista, type Corrida, type StatusCorrida } from "@/lib/tipos";
 import { mascararTelefone } from "@/lib/mascaras";
+import { MapaCorrida } from "@/components/MapaCorrida";
 
 type Pessoa = { nome_completo: string; telefone: string | null } | null;
 type CorridaAdmin = Corrida & { cliente: Pessoa; motorista: Pessoa };
@@ -158,6 +159,15 @@ export function PainelAdmin({
                       {c.oferta_expira_em && ` (${segundosRestantes(c.oferta_expira_em, agora)} s)`}
                     </p>
                   )}
+                  {c.status === "solicitada" && c.ofertada_para && (
+                    <PosicaoOfertado corrida={c} motoristaId={c.ofertada_para} />
+                  )}
+                  {c.status === "cancelada" && (c.cancelada_por || c.motivo_cancelamento) && (
+                    <p className="rounded-lg bg-red-50 px-3 py-1.5 text-sm text-red-800">
+                      Cancelada {c.cancelada_por === "cliente" ? "pelo cliente" : c.cancelada_por === "central" ? "pela central" : ""}
+                      {c.motivo_cancelamento && <>: <strong>{c.motivo_cancelamento}</strong></>}
+                    </p>
+                  )}
                   {Number(c.tarifa_multiplicador) > 1 && (
                     <p className="text-xs font-bold text-gray-600">
                       Tarifa dinâmica x{Number(c.tarifa_multiplicador).toFixed(2).replace(".", ",")}
@@ -234,6 +244,68 @@ export function PainelAdmin({
           </ul>
         </div>
       </aside>
+    </div>
+  );
+}
+
+/** Distância em linha reta entre dois pontos, em km (a mesma conta que o banco usa para escolher o motorista). */
+function distanciaKm(a: { lat: number; lng: number }, b: { lat: number; lng: number }) {
+  const rad = (g: number) => (g * Math.PI) / 180;
+  const dLat = rad(b.lat - a.lat);
+  const dLng = rad(b.lng - a.lng);
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(rad(a.lat)) * Math.cos(rad(b.lat)) * Math.sin(dLng / 2) ** 2;
+  return 6371 * 2 * Math.asin(Math.sqrt(h));
+}
+
+/**
+ * Onde está o motorista que recebeu a chamada (a posição que a distribuição usou),
+ * para a central conferir a distância até a saída da corrida.
+ */
+function PosicaoOfertado({ corrida: c, motoristaId }: { corrida: Corrida; motoristaId: string }) {
+  const [pos, setPos] = useState<{ lat: number; lng: number; em: string } | null | undefined>(undefined);
+
+  useEffect(() => {
+    const supabase = criarClienteNavegador();
+    let vivo = true;
+    const ler = () => supabase.from("posicoes_motorista").select("lat, lng, atualizado_em")
+      .eq("motorista_id", motoristaId).maybeSingle()
+      .then(({ data }) => { if (vivo) setPos(data ? { lat: data.lat, lng: data.lng, em: data.atualizado_em } : null); });
+    ler();
+    const t = setInterval(ler, 10000);
+    return () => { vivo = false; clearInterval(t); };
+  }, [motoristaId]);
+
+  if (pos === undefined) return null;
+  if (!pos) {
+    return <p className="rounded-lg bg-amarelo/20 px-3 py-1.5 text-sm">O motorista ainda não enviou a localização dele.</p>;
+  }
+
+  const minutos = Math.max(0, Math.round((Date.now() - new Date(pos.em).getTime()) / 60000));
+  // A distribuição só considera posições dos últimos 10 minutos.
+  const antiga = minutos > 10;
+  const temOrigem = c.origem_lat != null && c.origem_lng != null;
+  const km = temOrigem ? distanciaKm(pos, { lat: c.origem_lat!, lng: c.origem_lng! }) : null;
+  const linkMapa = temOrigem
+    ? `https://www.google.com/maps/dir/?api=1&travelmode=two-wheeler&origin=${pos.lat},${pos.lng}&destination=${c.origem_lat},${c.origem_lng}`
+    : `https://www.google.com/maps/search/?api=1&query=${pos.lat},${pos.lng}`;
+
+  return (
+    <div className="space-y-2 rounded-lg border border-borda px-3 py-2 text-sm">
+      <p>
+        <strong>Localização do motorista:</strong>{" "}
+        {km != null && <>a <strong>{km.toFixed(1).replace(".", ",")} km</strong> em linha reta da saída · </>}
+        atualizada {minutos === 0 ? "agora há pouco" : `há ${minutos} min`}
+        {" · "}
+        <a className="font-bold text-verde underline" href={linkMapa} target="_blank" rel="noreferrer">
+          ver no Google Maps
+        </a>
+      </p>
+      {antiga && (
+        <p className="text-xs font-bold text-red-700">
+          Localização antiga: a distribuição automática não usa posições com mais de 10 minutos.
+        </p>
+      )}
+      <MapaCorrida corrida={c} motoristaId={motoristaId} />
     </div>
   );
 }
