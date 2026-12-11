@@ -7,7 +7,7 @@ import { Trajeto } from "@/components/Trajeto";
 import { useTempoRealCorridas } from "@/hooks/useTempoReal";
 import { criarClienteNavegador } from "@/lib/supabase/client";
 import { formatarReais } from "@/lib/preco";
-import { ROTULO_CATEGORIA, type CategoriaMotorista, type Corrida, type StatusCorrida } from "@/lib/tipos";
+import { ROTULO_CATEGORIA, valorDoMotorista, type CategoriaMotorista, type Corrida, type StatusCorrida } from "@/lib/tipos";
 import { mascararTelefone } from "@/lib/mascaras";
 
 type Pessoa = { nome_completo: string; telefone: string | null } | null;
@@ -81,11 +81,22 @@ export function PainelAdmin({
   useEffect(() => { carregar(); carregarMotoristas(); }, [carregar, carregarMotoristas]);
   useTempoRealCorridas(`admin-${empresaId}`, `empresa_id=eq.${empresaId}`, () => { carregar(); carregarMotoristas(); });
 
-  // Com o painel aberto, a distribuição automática anda mesmo se o cliente fechar o app.
+  // O banco passa a corrida adiante sozinho (agendador a cada 5 s). Com o painel aberto,
+  // ajudamos também e recarregamos a lista, caso algum aviso de tempo real se perca.
+  // Atenção: a chamada ao Supabase só é enviada quando tem `.then`/`await`.
   useEffect(() => {
-    const t = setInterval(() => { supabase.rpc("processar_ofertas"); }, 10000);
+    const t = setInterval(() => { supabase.rpc("processar_ofertas").then(() => carregar()); }, 5000);
     return () => clearInterval(t);
-  }, [supabase]);
+  }, [supabase, carregar]);
+
+  // Relógio para mostrar quantos segundos faltam na oferta atual.
+  const temOferta = corridas.some((c) => c.status === "solicitada" && c.oferta_expira_em);
+  const [agora, setAgora] = useState(() => Date.now());
+  useEffect(() => {
+    if (!temOferta) return;
+    const t = setInterval(() => setAgora(Date.now()), 1000);
+    return () => clearInterval(t);
+  }, [temOferta]);
 
   const termo = busca.replace(/\D/g, "");
   const filtradas = termo ? corridas.filter((c) => c.protocolo.replace(/\D/g, "").includes(termo)) : corridas;
@@ -139,15 +150,12 @@ export function PainelAdmin({
                     )}
                   </div>
                   <Trajeto corrida={c} />
-                  {Number(c.valor_millenio ?? 0) > 0 && (
-                    <p className="text-xs font-bold text-gray-600">
-                      Millenio fica com {formatarReais(Number(c.valor_millenio))} ({Number(c.percentual_millenio).toString().replace(".", ",")}%)
-                    </p>
-                  )}
+                  <ValoresCorrida corrida={c} />
                   {c.status === "solicitada" && c.ofertada_para && (
                     <p className="rounded-lg bg-limao/20 px-3 py-1.5 text-sm">
                       Oferecida a <strong>{motoristas.find((m) => m.perfil_id === c.ofertada_para)?.perfis?.nome_completo ?? "motorista"}</strong>
                       {c.oferta_expira_em && ` até ${new Date(c.oferta_expira_em).toLocaleTimeString("pt-BR", { timeStyle: "medium" })}`}
+                      {c.oferta_expira_em && ` (${segundosRestantes(c.oferta_expira_em, agora)} s)`}
                     </p>
                   )}
                   {Number(c.tarifa_multiplicador) > 1 && (
@@ -156,7 +164,8 @@ export function PainelAdmin({
                       {c.tarifa_motivo && ` · ${c.tarifa_motivo}`}
                     </p>
                   )}
-                  <div className="grid gap-2 text-sm sm:grid-cols-2">
+                  {/* Cada nome fica numa linha só; só quebra se não couber na largura do cartão. */}
+                  <div className="flex flex-wrap gap-x-6 gap-y-2 text-sm [&>p]:max-w-full [&>p]:shrink-0">
                     <p><strong>Cliente:</strong> {c.cliente?.nome_completo} {c.cliente?.telefone && `· ${mascararTelefone(c.cliente.telefone)}`}</p>
                     {c.motorista && (
                       <p><strong>Motorista:</strong> {c.motorista.nome_completo} {c.motorista.telefone && `· ${mascararTelefone(c.motorista.telefone)}`}</p>
@@ -225,6 +234,38 @@ export function PainelAdmin({
           </ul>
         </div>
       </aside>
+    </div>
+  );
+}
+
+function segundosRestantes(expiraEm: string, agora: number) {
+  return Math.max(0, Math.ceil((new Date(expiraEm).getTime() - agora) / 1000));
+}
+
+/** Total da corrida e como ele se divide entre a Millenio e o motorista. */
+function ValoresCorrida({ corrida: c }: { corrida: Corrida }) {
+  const total = Number(c.valor_estimado);
+  // A parte da Millenio é calculada quando a corrida é oferecida ou passada a um motorista
+  // (motorista do Ponto não paga porcentagem).
+  const temDivisao = c.valor_millenio != null;
+  const pct = Number(c.percentual_millenio ?? 0).toString().replace(".", ",");
+  return (
+    <div className="grid grid-cols-3 gap-2 rounded-lg border border-borda px-3 py-2 text-center text-sm">
+      <div>
+        <p className="text-xs text-gray-600">Millenio{temDivisao && ` (${pct}%)`}</p>
+        <p className="font-bold">{temDivisao ? formatarReais(Number(c.valor_millenio)) : "—"}</p>
+      </div>
+      <div>
+        <p className="text-xs text-gray-600">Motorista</p>
+        <p className="font-bold">{temDivisao ? formatarReais(valorDoMotorista(c)) : "—"}</p>
+      </div>
+      <div>
+        <p className="text-xs text-gray-600">Total</p>
+        <p className="font-bold text-verde">{formatarReais(total)}</p>
+      </div>
+      {!temDivisao && (
+        <p className="col-span-3 text-xs text-gray-600">A divisão aparece quando a corrida for oferecida a um motorista.</p>
+      )}
     </div>
   );
 }
