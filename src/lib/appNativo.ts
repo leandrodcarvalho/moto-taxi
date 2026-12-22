@@ -67,19 +67,8 @@ export async function ativarNotificacoes(opcoes: {
   const { receive } = await cap.nativePromise<{ receive: string }>(PLUGIN_PUSH, "requestPermissions");
   if (receive !== "granted") return null;
 
-  if (plataforma === "android") {
-    // Canal com prioridade máxima: toca, vibra e aparece por cima mesmo com o celular bloqueado.
-    await cap.nativePromise(PLUGIN_PUSH, "createChannel", {
-      id: "chamadas",
-      name: "Chamadas de corrida",
-      description: "Aviso de chamada nova para o motorista",
-      importance: 5,
-      visibility: 1,
-      vibration: true,
-      lights: true,
-      lightColor: "#8EE000",
-    }).catch(() => {});
-  }
+  // No Android, o canal "chamadas_millenio" (som próprio, prioridade máxima, aparece por cima
+  // de outros apps e na tela bloqueada) é criado pelo próprio app ao abrir: MainActivity.java.
 
   cap.addListener(PLUGIN_PUSH, "tokenReceived", (dados) => {
     const token = (dados as { token?: string }).token;

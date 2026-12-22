@@ -21,10 +21,10 @@
             </intent-filter>
         </activity>
 
-        <!-- Notificação de chamada nova: canal "chamadas" (som e vibração) e ícone branco -->
+        <!-- Notificação de chamada nova: canal "chamadas_millenio" (som próprio e vibração, criado em MainActivity) e ícone branco -->
         <meta-data
             android:name="com.google.firebase.messaging.default_notification_channel_id"
-            android:value="chamadas" />
+            android:value="chamadas_millenio" />
         <meta-data
             android:name="com.google.firebase.messaging.default_notification_icon"
             android:resource="@drawable/ic_notificacao" />

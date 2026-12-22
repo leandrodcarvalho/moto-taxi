@@ -49,6 +49,27 @@ No projeto do Firebase:
 
 Sem esses passos o app funciona normalmente, só não chega o aviso com a tela bloqueada.
 
+### Como o aviso de chamada aparece no Android
+
+- Chega como notificação **no topo da tela, por cima de qualquer app** (WhatsApp, YouTube...)
+  e na tela bloqueada, com o **som próprio da Millenio** (`android/app/src/main/res/raw/chamada.ogg`),
+  no volume do toque do telefone, e vibração. Tocar no aviso abre a chamada no app.
+- O canal se chama **"Chamadas de corrida"** (`chamadas_millenio`) e é criado pelo app ao abrir
+  (`MainActivity.java`). O site manda o aviso nesse canal (`src/lib/push.ts`). Os dois nomes
+  precisam ser iguais.
+- Para trocar o som: substitua `chamada.ogg` e mude o nome do canal nos dois arquivos
+  (o Android não deixa trocar o som de um canal que já existe no celular).
+- Pode não tocar se o celular estiver no silencioso ou em "Não perturbe".
+- Em alguns celulares (Xiaomi, Samsung, Motorola) é bom o motorista tirar a Millenio da
+  "economia de bateria" para o aviso não atrasar.
+
+### Testar só no Android (sem esperar a loja)
+
+Para testar basta o app Android: os passos 1, 4 e 5 acima. A parte da Apple (2 e 3) fica para
+quando a conta da Apple existir. Depois rode **Actions > App Android**, instale o
+`millenio-teste.apk` no celular, entre como motorista, fique disponível, saia para outro app e
+peça uma corrida de outro aparelho.
+
 ## Parte 3 · Android (Google Play)
 
 ### Gerar o app (sem instalar nada)
