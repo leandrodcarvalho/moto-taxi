@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "544375180625",
+    "project_id": "millenio-94049",
+    "storage_bucket": "millenio-94049.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:544375180625:android:43014e77ddfe85403e9770",
+        "android_client_info": {
+          "package_name": "br.app.millenio"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAognCr1qIs5OwyQMm-4Qy9Tf9aA6nTzC0"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
