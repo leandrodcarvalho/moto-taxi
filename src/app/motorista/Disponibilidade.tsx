@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { pedirParaAparecerPorCima, podeAparecerPorCima } from "@/lib/appNativo";
 import { criarClienteNavegador } from "@/lib/supabase/client";
 import { pedirPermissaoAvisos } from "./avisos";
 import { enviarPosicao, obterPosicaoAtual } from "./useCompartilharPosicao";
@@ -95,9 +96,40 @@ export function Disponibilidade({
           <span className={`absolute top-1 h-6 w-6 rounded-full bg-white shadow transition ${disponivel ? "left-7" : "left-1"}`} />
         </button>
       </div>
-      {disponivel && <p className="text-xs text-gray-600">Mantenha esta tela aberta. Se não responder a uma chamada a tempo, você fica indisponível.</p>}
+      {disponivel && <p className="text-xs text-gray-600">Se não responder a uma chamada a tempo, você fica indisponível.</p>}
+      <LiberarPorCima />
       {erroPosicao && <p className="text-sm text-red-700">{erroPosicao}</p>}
       {erro && <p className="text-sm text-red-700">{erro}</p>}
     </section>
+  );
+}
+
+/**
+ * No app Android: pede para liberar "Sobrepor a outros apps", para a janela da chamada
+ * aparecer por cima do WhatsApp, YouTube etc. Some quando já está liberado.
+ */
+function LiberarPorCima() {
+  const [permitido, setPermitido] = useState<boolean | null>(null);
+
+  useEffect(() => {
+    const conferir = () => { podeAparecerPorCima().then(setPermitido); };
+    conferir();
+    // Ao voltar das configurações do Android, confere de novo.
+    const aoVoltar = () => { if (document.visibilityState === "visible") conferir(); };
+    document.addEventListener("visibilitychange", aoVoltar);
+    return () => document.removeEventListener("visibilitychange", aoVoltar);
+  }, []);
+
+  if (permitido !== false) return null;
+  return (
+    <div className="space-y-2 rounded-xl border border-amber-300 bg-amber-50 p-3">
+      <p className="text-sm text-gray-800">
+        Para a chamada aparecer numa janela por cima do WhatsApp, YouTube e outros apps, libere a
+        Millenio em <b>Sobrepor a outros apps</b>.
+      </p>
+      <button className="botao-destaque w-full" onClick={() => pedirParaAparecerPorCima()}>
+        Liberar janela da chamada
+      </button>
+    </div>
   );
 }
