@@ -3,6 +3,7 @@ package br.app.millenio;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.content.ContentResolver;
+import android.content.Intent;
 import android.media.AudioAttributes;
 import android.net.Uri;
 import android.os.Build;
@@ -14,10 +15,37 @@ public class MainActivity extends BridgeActivity {
     /** Canal das chamadas de corrida. Precisa ser o mesmo de src/lib/push.ts (site). */
     public static final String CANAL_CHAMADAS = "chamadas_millenio";
 
+    /** Página a abrir quando o app é aberto pelo aviso de chamada (ex.: "/motorista"). */
+    static final String EXTRA_URL = "millenio_url";
+    private static final String SITE = "https://millenio.app.br";
+
     @Override
     public void onCreate(Bundle savedInstanceState) {
+        registerPlugin(ChamadaPlugin.class);
         super.onCreate(savedInstanceState);
         criarCanalDeChamadas();
+        abrirPaginaDoAviso(getIntent());
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        abrirPaginaDoAviso(intent);
+    }
+
+    @Override
+    public void onResume() {
+        super.onResume();
+        // Com o app na tela, o próprio site toca o aviso da chamada: para o toque da notificação.
+        ChamadaMessagingService.pararAviso(this);
+    }
+
+    private void abrirPaginaDoAviso(Intent intent) {
+        String url = intent == null ? null : intent.getStringExtra(EXTRA_URL);
+        if (url == null || !url.startsWith("/")) return;
+        intent.removeExtra(EXTRA_URL);
+        if (getBridge() == null || getBridge().getWebView() == null) return;
+        getBridge().getWebView().post(() -> getBridge().getWebView().loadUrl(SITE + url));
     }
 
     /**

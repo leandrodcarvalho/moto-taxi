@@ -102,22 +102,19 @@ export async function enviarPush(token: string, msg: Mensagem): Promise<Resultad
     body: JSON.stringify({
       message: {
         token,
-        notification: { title: msg.titulo, body: msg.corpo },
-        data: { url: msg.url },
+        // Android: só dados. Quem monta o aviso é o próprio app (ChamadaMessagingService.java):
+        // notificação no canal "chamadas_millenio" com o som da Millenio tocando sem parar
+        // até o motorista abrir, e janela da chamada por cima de outros apps (se ele liberou).
+        data: {
+          tipo: "chamada",
+          titulo: msg.titulo,
+          corpo: msg.corpo,
+          url: msg.url,
+          validade: String(validade),
+        },
         android: {
           priority: "HIGH",
           ttl: `${validade}s`,
-          notification: {
-            // Canal criado pelo app (celular/android/.../MainActivity.java) com o som
-            // próprio da Millenio (res/raw/chamada.ogg). Aparece no topo por cima de outros apps.
-            channel_id: "chamadas_millenio",
-            sound: "chamada",
-            default_vibrate_timings: false,
-            vibrate_timings: ["0s", "0.6s", "0.3s", "0.6s", "0.3s", "0.6s"],
-            notification_priority: "PRIORITY_MAX",
-            visibility: "PUBLIC",
-            tag: "chamada",
-          },
         },
         apns: {
           headers: {
@@ -125,7 +122,7 @@ export async function enviarPush(token: string, msg: Mensagem): Promise<Resultad
             "apns-expiration": String(Math.floor(Date.now() / 1000) + validade),
             "apns-collapse-id": "chamada",
           },
-          payload: { aps: { sound: "default" } },
+          payload: { aps: { alert: { title: msg.titulo, body: msg.corpo }, sound: "default" } },
         },
       },
     }),

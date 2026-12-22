@@ -92,3 +92,27 @@ export async function desativarNotificacoes() {
   if (!cap || !cap.isPluginAvailable(PLUGIN_PUSH)) return;
   await cap.nativePromise(PLUGIN_PUSH, "deleteToken").catch(() => {});
 }
+
+const PLUGIN_CHAMADA = "Chamada";
+
+/**
+ * Janela da chamada por cima de outros apps (só no app Android, versão com o plugin "Chamada").
+ * Devolve true/false, ou null quando não se aplica (navegador, iPhone ou app antigo).
+ */
+export async function podeAparecerPorCima(): Promise<boolean | null> {
+  const cap = capacitor();
+  if (!cap || plataformaApp() !== "android" || !cap.isPluginAvailable(PLUGIN_CHAMADA)) return null;
+  try {
+    const { permitido } = await cap.nativePromise<{ permitido: boolean }>(PLUGIN_CHAMADA, "permissaoPorCima");
+    return permitido;
+  } catch {
+    return null;
+  }
+}
+
+/** Abre a tela do Android "Sobrepor a outros apps" já na Millenio. */
+export async function pedirParaAparecerPorCima() {
+  const cap = capacitor();
+  if (!cap || !cap.isPluginAvailable(PLUGIN_CHAMADA)) return;
+  await cap.nativePromise(PLUGIN_CHAMADA, "pedirPermissaoPorCima").catch(() => {});
+}
