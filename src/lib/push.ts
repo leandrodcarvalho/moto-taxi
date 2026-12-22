@@ -108,9 +108,12 @@ export async function enviarPush(token: string, msg: Mensagem): Promise<Resultad
           priority: "HIGH",
           ttl: `${validade}s`,
           notification: {
-            channel_id: "chamadas",
-            sound: "default",
-            default_vibrate_timings: true,
+            // Canal criado pelo app (celular/android/.../MainActivity.java) com o som
+            // próprio da Millenio (res/raw/chamada.ogg). Aparece no topo por cima de outros apps.
+            channel_id: "chamadas_millenio",
+            sound: "chamada",
+            default_vibrate_timings: false,
+            vibrate_timings: ["0s", "0.6s", "0.3s", "0.6s", "0.3s", "0.6s"],
             notification_priority: "PRIORITY_MAX",
             visibility: "PUBLIC",
             tag: "chamada",
